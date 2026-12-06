@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python Quest Reto 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  juego para 1º de secundaria: aventura brillante, retos cortos, recompensa inmediata
+   IDEA   el mapa de un juego de rol: islas = temas, niveles = misiones, examen = jefe final
+   PICTURE el mapa ilustrado de cuatro islas con el héroe parado donde va su progreso
+   COLOUR mar profundo #0a5872, arena, un color por isla, sol #ffc531 para XP, coral para vidas
+   TYPE   Baloo 2 (títulos) + Nunito (texto) + JetBrains Mono (código)
+   LAYOUT barra de héroe arriba, mapa a todo lo ancho, panel del mundo debajo; en teléfono todo apilado */
+:root{color-scheme:light;--sea:#0a5872;--deep:#06374a;--foam:#d9f3f8;--card:#fff;--paper:#f3f7f9;--ink:#13232e;--muted:#55687a;--line:#d5e1e7;--sun:#ffc531;--sun-ink:#4d3500;--coral:#ff5a5f;--coral-bg:#ffe8e9;--mint:#1ea862;--mint-bg:#e2f6eb;--code:#0f1b24}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--sea);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 22px;border-radius:14px;border:0;background:var(--sun);color:var(--sun-ink);font-weight:800;font-size:17px;box-shadow:0 4px 0 #c99100}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #c99100}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+.btn.sec{background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--line)}
+.btn.dark{background:var(--deep);color:#fff;box-shadow:0 4px 0 #021d27}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hud{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:8px max(16px,3vw);background:var(--deep);color:#fff;flex-wrap:wrap}
+.hud .who{display:flex;align-items:center;gap:10px;flex:1 1 220px}
+.hud .av{width:46px;height:54px;flex:none}
+.hud .nm{font-weight:800;font-size:17px;line-height:1.1}
+.hud .rk{font-size:14px;color:var(--foam)}
+.xpw{flex:2 1 220px}
+.xpl{display:flex;justify-content:space-between;font-size:14px;color:var(--foam)}
+.xpb{height:12px;border-radius:8px;background:#0f4a60;overflow:hidden}
+.xpb i{display:block;height:100%;width:0;background:var(--sun);border-radius:8px;transition:width .6s}
+.hud .tools{display:flex;gap:8px;align-items:center}
+.ib{min-width:48px;min-height:48px;border-radius:12px;border:0;background:#0f4a60;color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;font-weight:800;font-size:15px}
+.ib svg{width:22px;height:22px}
+.chip-st{display:inline-flex;align-items:center;gap:4px;font-weight:800;font-size:15px;color:var(--sun)}
+.chip-st svg{width:20px;height:20px}
+@media(max-width:600px){.hud .tools .lbl{display:none}.xpw{order:3;flex-basis:100%}}
+</style>
+<header class="hud" id="hud">
+  <div class="who">
+    <svg class="av" id="hud-av" viewBox="0 0 100 120" aria-hidden="true"></svg>
+    <div><div class="nm" id="hud-nm">Python Quest</div><div class="rk" id="hud-rk">Reto 3 · 1º de secundaria</div></div>
+  </div>
+  <div class="xpw" aria-label="Experiencia">
+    <div class="xpl"><span id="hud-xp">0 XP</span><span id="hud-nx">Siguiente rango: 200 XP</span></div>
+    <div class="xpb"><i id="hud-bar"></i></div>
+  </div>
+  <div class="tools">
+    <span class="chip-st" title="Estrellas"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></svg><span id="hud-st">0</span></span>
+    <button class="ib" data-act="go-mapa" aria-label="Mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span class="lbl">Mapa</span></button>
+    <button class="ib" data-act="go-lab" aria-label="Laboratorio de Python"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/></svg><span class="lbl">Laboratorio</span></button>
+    <button class="ib" data-act="go-perfil" aria-label="Perfil e insignias"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg><span class="lbl">Insignias</span></button>
+    <button class="ib" data-act="sonido" id="btn-son" aria-label="Sonido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="son-on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+  </div>
+</header>
+
+<style>
+.mapw{background:var(--sea)}
+.map{display:block;width:100%;max-width:1240px;margin:0 auto;height:auto}
+.map .isla{cursor:pointer}
+.map .isla:focus{outline:none}
+.map .isla.sel .ring{stroke:var(--sun);stroke-width:6}
+.map .isla:hover .ring{stroke:#fff3c4;stroke-width:5}
+.map .mlbl{font:800 26px "Baloo 2",sans-serif;fill:#fff;paint-order:stroke;stroke:#06374a;stroke-width:6px}
+.map .num{font:800 24px "Baloo 2",sans-serif;fill:#fff}
+.map .lock{display:none}
+.map .isla.cerrada .lock{display:inline}
+.map #tok{transition:transform .6s}
+@media(max-width:600px){.map .mlbl{display:none}}
+</style>
+<section class="mapw" id="s-mapa">
+<svg class="map" viewBox="0 0 1000 520" role="img" aria-label="Mapa de Python Quest: la Forja de Funciones, el Bosque del Azar, la Torre del Tiempo y la Guarida del Dragón">
+  <defs>
+    <linearGradient id="g-mar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e7391"/><stop offset="1" stop-color="#074b62"/></linearGradient>
+    <radialGradient id="g-fuego"><stop offset="0" stop-color="#ffd36b"/><stop offset="1" stop-color="#ff7a2f" stop-opacity="0"/></radialGradient>
+    <radialGradient id="g-ojo"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#ff3b3b" stop-opacity="0"/></radialGradient>
+    <path id="ola" d="M0 0q10-8 20 0t20 0" stroke="#7fd3e3" stroke-width="3" fill="none" stroke-linecap="round" opacity=".45"/>
+    <g id="pino"><rect x="-4" y="4" width="8" height="14" fill="#6b4a2e"/><path d="M0-58L22-18H10L28 8H-28L-10-18H-22Z" fill="#2f9e5b"/><path d="M0-58L22-18H10L28 8H0Z" fill="#237f48"/></g>
+  </defs>
+  <rect width="1000" height="520" fill="url(#g-mar)"/>
+  <g>
+    <use href="#ola" x="60" y="60"/><use href="#ola" x="150" y="110"/><use href="#ola" x="560" y="60"/><use href="#ola" x="660" y="110"/>
+    <use href="#ola" x="40" y="470"/><use href="#ola" x="380" y="440"/><use href="#ola" x="470" y="490"/><use href="#ola" x="900" y="470"/>
+    <use href="#ola" x="930" y="330"/><use href="#ola" x="300" y="70"/><use href="#ola" x="760" y="460"/><use href="#ola" x="520" y="280"/>
+  </g>
+  <path d="M215 345C300 255 340 215 430 192S560 325 650 352S790 235 850 178" fill="none" stroke="#fff3c4" stroke-width="7" stroke-dasharray="2 18" stroke-linecap="round" opacity=".9"/>
+
+  <g class="isla" data-w="0" tabindex="0" role="button" aria-label="Isla 1: la Forja de Funciones" transform="translate(215 345)">
+    <ellipse cy="22" rx="158" ry="54" fill="#053242" opacity=".55"/>
+    <ellipse class="ring" rx="152" ry="56" fill="#f3d9a4" stroke="transparent"/>
+    <ellipse cy="-8" rx="132" ry="42" fill="#d99a68"/>
+    <ellipse cx="-30" cy="-30" rx="70" ry="40" fill="url(#g-fuego)" opacity=".7"/>
+    <path d="M-70-20v-70h90v70z" fill="#7a4e38"/><path d="M-25-20v-70h45v70z" fill="#5f3b2a"/>
+    <path d="M-82-88L-25-128L32-88z" fill="#4a2c20"/>
+    <rect x="-8" y="-150" width="22" height="50" fill="#4a2c20"/>
+    <path d="M3-150c-14-14 4-22-2-38 14 10 22 22 8 38z" fill="#ff7a2f"/><path d="M3-152c-6-8 2-12 0-20 7 6 9 12 0 20z" fill="#ffd36b"/>
+    <path d="M-48-20v-34a14 14 0 0 1 28 0v34z" fill="#ff7a2f"/><path d="M-41-20v-28a7 7 0 0 1 14 0v28z" fill="#ffd36b"/>
+    <path d="M40-30h64l-12 12h-12v12h14v8h-46v-8h14v-12h-12z" fill="#39434c"/><path d="M40-30h64l-4 4h-56z" fill="#6c7a86"/>
+    <circle cx="-118" cy="-62" r="22" fill="#ff7a2f"/><text class="num" x="-118" y="-54" text-anchor="middle">1</text>
+    <text class="mlbl" y="92" text-anchor="middle">La Forja</text>
+  </g>
+
+  <g class="isla" data-w="1" tabindex="0" role="button" aria-label="Isla 2: el Bosque del Azar" transform="translate(430 192)">
+    <ellipse cy="22" rx="150" ry="52" fill="#053242" opacity=".55"/>
+    <ellipse class="ring" rx="145" ry="54" fill="#f3d9a4" stroke="transparent"/>
+    <ellipse cy="-8" rx="126" ry="40" fill="#7cc576"/>
+    <use href="#pino" x="-80" y="-10"/><use href="#pino" x="-40" y="-28" transform="scale(1)"/><use href="#pino" x="70" y="-22"/><use href="#pino" x="100" y="-4"/>
+    <g transform="translate(14 -26) rotate(-12)"><rect x="-26" y="-26" width="52" height="52" rx="10" fill="#fff"/><path d="M26-16v42h-42" fill="none" stroke="#c9d6dd" stroke-width="5"/><circle cx="-12" cy="-12" r="5" fill="#13232e"/><circle cx="12" cy="-12" r="5" fill="#13232e"/><circle r="5" fill="#13232e"/><circle cx="-12" cy="12" r="5" fill="#13232e"/><circle cx="12" cy="12" r="5" fill="#13232e"/></g>
+    <circle cx="-118" cy="-62" r="22" fill="#2f9e5b"/><text class="num" x="-118" y="-54" text-anchor="middle">2</text>
+    <text class="mlbl" y="92" text-anchor="middle">El Bosque</text>
+  </g>
+
+  <g class="isla" data-w="2" tabindex="0" role="button" aria-label="Isla 3: la Torre del Tiempo" transform="translate(650 352)">
+    <ellipse cy="22" rx="150" ry="52" fill="#053242" opacity=".55"/>
+    <ellipse class="ring" rx="145" ry="54" fill="#f3d9a4" stroke="transparent"/>
+    <ellipse cy="-8" rx="126" ry="40" fill="#a59be8"/>
+    <rect x="-36" y="-196" width="72" height="186" fill="#6b5bd6"/><rect x="0" y="-196" width="36" height="186" fill="#5546bf"/>
+    <path d="M-44-196L0-246L44-196z" fill="#3d3296"/><path d="M0-246L44-196H0z" fill="#2e2575"/>
+    <circle cy="-150" r="24" fill="#fff"/><circle cy="-150" r="24" fill="none" stroke="#2e2575" stroke-width="4"/>
+    <path d="M0-150v-16M0-150l11 7" stroke="#13232e" stroke-width="4" stroke-linecap="round"/>
+    <rect x="-12" y="-96" width="24" height="30" rx="12" fill="#2e2575"/><rect x="-14" y="-40" width="28" height="30" rx="14" fill="#2e2575"/>
+    <circle cx="-118" cy="-62" r="22" fill="#6b5bd6"/><text class="num" x="-118" y="-54" text-anchor="middle">3</text>
+    <text class="mlbl" y="92" text-anchor="middle">La Torre</text>
+  </g>
+
+  <g class="isla" data-w="3" tabindex="0" role="button" aria-label="Isla 4: la Guarida del Dragón del Bug" transform="translate(855 182)">
+    <ellipse cy="22" rx="128" ry="48" fill="#053242" opacity=".55"/>
+    <ellipse class="ring" rx="124" ry="50" fill="#57506a" stroke="transparent"/>
+    <ellipse cy="-8" rx="106" ry="36" fill="#2c2735"/>
+    <path d="M-96-6L-40-118L-6-80L30-150L96-6z" fill="#3a3346"/><path d="M30-150L96-6H30z" fill="#2a2433"/>
+    <path d="M-30-6a32 34 0 0 1 64 0z" fill="#0d0a12"/>
+    <ellipse cx="-10" cy="-22" rx="7" ry="4" fill="url(#g-ojo)"/><ellipse cx="12" cy="-22" rx="7" ry="4" fill="url(#g-ojo)"/>
+    <ellipse cx="-10" cy="-22" rx="3" ry="2.4" fill="#ffe066"/><ellipse cx="12" cy="-22" rx="3" ry="2.4" fill="#ffe066"/>
+    <path d="M30-150c-6-14 8-18 2-30" stroke="#8b8299" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>
+    <circle cx="-98" cy="-56" r="22" fill="#e8344e"/><text class="num" x="-98" y="-48" text-anchor="middle">4</text>
+    <g class="lock" transform="translate(60 -92)"><rect x="-16" y="-6" width="32" height="26" rx="5" fill="#ffc531"/><path d="M-9-6v-8a9 9 0 0 1 18 0v8" fill="none" stroke="#ffc531" stroke-width="5"/></g>
+    <text class="mlbl" y="84" text-anchor="middle">La Guarida</text>
+  </g>
+  <g id="tok"></g>
+</svg>
+</section>
+
+<style>
+.panel{background:var(--paper);padding:clamp(20px,3vw,40px) max(16px,4vw) 48px}
+.wrap{max-width:1140px;margin:0 auto}
+.whead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 24px;margin-bottom:18px}
+.whead h2{font-size:clamp(30px,4vw,44px)}
+.whead p{margin:4px 0 0;color:var(--muted)}
+.wtabs{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.wtab{min-height:44px;padding:6px 14px;border-radius:12px;border:2px solid var(--line);background:#fff;font-weight:800;font-size:15px}
+.wtab[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}
+.lvls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px}
+.lvl{display:flex;flex-direction:column;gap:6px;text-align:left;padding:18px;border-radius:18px;border:0;background:#fff;box-shadow:0 3px 0 var(--line);border-top:8px solid var(--wc,#999);min-height:180px}
+.lvl .lt{display:block;font:800 24px/1.05 "Baloo 2",sans-serif}
+.lvl .mt{color:var(--muted);font-size:15px;flex:1}
+.lvl .ft{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lvl .go{font-weight:800;font-size:15px;padding:6px 12px;border-radius:10px;background:var(--wc);color:#fff}
+.lvl.off{opacity:.55;cursor:default}
+.lvl.off .go{background:#8a99a4}
+.lvl .tag{font-size:14px;font-weight:800;color:var(--muted)}
+.stars{display:inline-flex;gap:2px}
+.stars svg{width:22px;height:22px}
+.boss-card{border-top-color:#e8344e;background:#2c2735;color:#fff}
+.boss-card .mt,.boss-card .tag{color:#d9d3e6}
+.hint-teach{margin-top:20px;font-size:15px;color:var(--muted)}
+</style>
+<section class="panel" id="s-panel">
+  <div class="wrap">
+    <div class="whead">
+      <div><h2 id="w-nm">La Forja de Funciones</h2><p id="w-tm">def, parámetros y return · Sesión 2</p></div>
+      <div class="wtabs" id="w-tabs" role="group" aria-label="Elegir isla"></div>
+    </div>
+    <div class="lvls" id="w-lvls"></div>
+    <p class="hint-teach">Toca una isla del mapa o un nivel para jugar. Tu progreso se guarda en este dispositivo.</p>
+  </div>
+</section>
+
+<style>
+.scr{min-height:calc(100vh - 64px);background:var(--paper);padding:16px max(16px,3vw) 48px}
+.top{max-width:860px;margin:0 auto 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h2{font-size:clamp(22px,3vw,30px);flex:1}
+.prog{max-width:860px;margin:0 auto 16px;display:flex;gap:4px}
+.prog i{flex:1;height:10px;border-radius:6px;background:var(--line)}
+.prog i.ok{background:var(--mint)}
+.prog i.bad{background:#f0a24a}
+.prog i.now{background:var(--ink)}
+.streak{display:inline-flex;align-items:center;gap:4px;font-weight:800;color:#e8590c;font-size:16px;min-width:64px}
+.streak svg{width:22px;height:22px}
+.card{max-width:860px;margin:0 auto;background:#fff;border-radius:22px;padding:clamp(18px,3vw,32px);box-shadow:0 4px 0 var(--line)}
+.card h3{font-size:clamp(24px,3vw,32px);margin-bottom:8px}
+.card p{margin:6px 0 14px;max-width:68ch}
+.card p code,.why code,.q code{background:#eef3f6;padding:1px 6px;border-radius:6px;font-size:.9em}
+.kind{display:inline-block;font-weight:800;font-size:14px;padding:4px 12px;border-radius:999px;background:var(--foam);color:var(--deep);margin-bottom:8px}
+.q{font-size:20px;font-weight:700;margin:0 0 14px}
+pre.code{margin:0 0 14px;background:var(--code);color:#e8f1f5;border-radius:14px;padding:16px 18px;font-size:16px;line-height:1.6;overflow-x:auto;white-space:pre}
+pre.code i,.ln i,.pl i{font-style:normal}
+.kw{color:#ff9a6b}.st{color:#a8e88a}.nu{color:#ffd166}.bi{color:#7fd8ff}.cm{color:#8aa0b0}
+.runrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:-4px 0 12px}
+.con{background:#06141c;color:#c9f7d8;font-family:"JetBrains Mono",monospace;font-size:15px;border-radius:12px;padding:12px 16px;min-height:48px;white-space:pre-wrap;overflow-wrap:anywhere}
+.con .vac{color:#8aa0b0;font-style:italic}
+.con .er{color:#ffb4b4}
+.nav{display:flex;justify-content:flex-end;gap:12px;margin-top:18px;flex-wrap:wrap}
+.ops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
+.op{min-height:60px;padding:12px 16px;border-radius:14px;border:3px solid var(--line);background:#fff;font-weight:800;font-size:18px;text-align:left}
+.op.mono{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:16px}
+.op.good{border-color:var(--mint);background:var(--mint-bg)}
+.op.bad{border-color:var(--coral);background:var(--coral-bg);text-decoration:line-through}
+.fld{width:100%;max-width:420px;min-height:52px;font:700 18px "JetBrains Mono",monospace;padding:10px 14px;border-radius:12px;border:3px solid var(--line)}
+.fld.good{border-color:var(--mint)}.fld.bad{border-color:var(--coral)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.lines{display:flex;flex-direction:column;gap:4px;background:var(--code);border-radius:14px;padding:10px}
+.ln{display:flex;gap:12px;align-items:center;text-align:left;width:100%;min-height:44px;padding:6px 10px;border-radius:8px;border:2px solid transparent;background:transparent;color:#e8f1f5;font:16px/1.4 "JetBrains Mono",monospace;white-space:pre}
+.ln b{color:#6f8796;font-weight:400;min-width:1.5em;text-align:right}
+.ln:hover{background:#18303f}
+.ln.good{border-color:var(--mint);background:#0f3a2a}.ln.bad{border-color:var(--coral);background:#3d1a1d}
+.ln.blank{min-height:20px;pointer-events:none}
+.pz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.pz h4{margin:0 0 6px;font-size:15px;color:var(--muted)}
+.pbox{min-height:120px;background:var(--code);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.pbox.pool{background:#1b2c38}
+.pl{min-height:44px;text-align:left;padding:8px 12px;border-radius:10px;border:2px solid #2b4352;background:#112230;color:#e8f1f5;font:15px/1.4 "JetBrains Mono",monospace;white-space:pre;overflow-x:auto}
+.pl.good{border-color:var(--mint)}.pl.bad{border-color:var(--coral)}
+.pbox .ph{color:#6f8796;font-size:14px;padding:10px;font-style:italic}
+@media(max-width:700px){.pz{grid-template-columns:minmax(0,1fr)}}
+.slot{display:inline-block;min-width:4.5em;padding:0 8px;border-radius:8px;border:2px dashed #7fd8ff;color:#fff;text-align:center;cursor:pointer;background:#163447}
+.slot.act{border-style:solid;border-color:var(--sun);background:#3a3313}
+.slot.good{border:2px solid var(--mint)}.slot.bad{border:2px solid var(--coral)}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+.chip{min-height:48px;min-width:64px;padding:8px 16px;border-radius:12px;border:3px solid var(--line);background:#fff;font:700 17px "JetBrains Mono",monospace}
+.fb{margin-top:16px;border-radius:16px;padding:14px 18px}
+.fb.ok{background:var(--mint-bg);border:2px solid var(--mint)}
+.fb.no{background:var(--coral-bg);border:2px solid var(--coral)}
+.fb.try{background:#fff6dc;border:2px solid var(--sun)}
+.fb h4{margin:0 0 4px;font:800 20px "Baloo 2",sans-serif}
+.fb .why{margin:0}
+.xpf{position:fixed;z-index:60;font:800 24px "Baloo 2",sans-serif;color:var(--sun-ink);background:var(--sun);padding:4px 14px;border-radius:999px;pointer-events:none;animation:sube 1.1s ease-out forwards}
+@keyframes sube{from{transform:translateY(0);opacity:1}to{transform:translateY(-70px);opacity:0}}
+</style>
+<section class="scr" id="s-nivel" hidden>
+  <div class="top">
+    <button class="btn sec" data-act="salir">Mapa</button>
+    <h2 id="lv-tt">Nivel</h2>
+    <span class="streak" id="lv-racha" title="Racha de respuestas correctas"></span>
+  </div>
+  <div class="prog" id="lv-prog"></div>
+  <div class="card" id="lv-body"></div>
+</section>
+
+<style>
+.res{text-align:center}
+.res .big{display:flex;justify-content:center;gap:10px;margin:10px 0}
+.res .big svg{width:clamp(56px,10vw,84px);height:clamp(56px,10vw,84px)}
+.res .big svg.on{animation:pop .5s backwards}
+.res .big svg:nth-child(2){animation-delay:.25s}.res .big svg:nth-child(3){animation-delay:.5s}
+@keyframes pop{from{transform:scale(0) rotate(-40deg)}to{transform:none}}
+.res .xpn{font:800 clamp(40px,7vw,64px) "Baloo 2",sans-serif;color:var(--sun-ink)}
+.newb{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:14px 0}
+.newb figure{margin:0;width:140px}
+.newb svg{width:84px;height:84px}
+.newb figcaption{font-weight:800;font-size:15px}
+</style>
+
+<style>
+.arena{position:relative;max-width:900px;margin:0 auto 14px;border-radius:22px;overflow:hidden;background:linear-gradient(#2c2735,#1b1622 70%,#4a1d24);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:end;padding:56px 16px 0;min-height:290px}
+.arena .yo{width:min(150px,100%);justify-self:center}
+.arena .dr{width:min(300px,100%);justify-self:center}
+.arena .dr.hit{animation:golpe .45s}
+.arena .yo.hit{animation:golpe .45s}
+@keyframes golpe{20%{transform:translateX(-12px)}40%{transform:translateX(12px);filter:brightness(2)}60%{transform:translateX(-8px)}}
+.hp{position:absolute;top:12px;right:16px;left:42%;display:flex;flex-direction:column;gap:4px;color:#fff;font-weight:800;font-size:14px}
+.hpb{display:flex;gap:3px}.hpb i{flex:1;height:14px;border-radius:4px;background:#e8344e}.hpb i.off{background:#4a4057}
+.vidas{position:absolute;top:12px;left:16px;display:flex;gap:4px}
+.vidas svg{width:30px;height:30px}
+.tmr{height:8px;border-radius:6px;background:var(--line);max-width:860px;margin:0 auto 12px;overflow:hidden}
+.tmr i{display:block;height:100%;background:var(--sun);width:100%}
+.rayo{position:absolute;width:36px;height:36px;border-radius:50%;background:radial-gradient(#fff,#ffc531 50%,transparent 70%);left:18%;bottom:80px;animation:dispara .5s ease-in forwards}
+@keyframes dispara{to{left:68%;bottom:120px;transform:scale(1.6)}}
+.llama{position:absolute;left:8%;bottom:30px;width:40%;height:90px;background:radial-gradient(ellipse at right,#ffd36b,#ff7a2f 45%,transparent 70%);animation:llama .6s forwards}
+@keyframes llama{from{opacity:0;transform:scaleX(.2);transform-origin:right}50%{opacity:1}to{opacity:0}}
+</style>
+<section class="scr" id="s-jefe" hidden>
+  <div class="top"><button class="btn sec" data-act="salir">Huir al mapa</button><h2>El Dragón del Bug</h2><span class="streak" id="bo-xp"></span></div>
+  <div class="arena" id="bo-arena">
+    <div class="vidas" id="bo-vidas" aria-label="Tus corazones"></div>
+    <div class="hp"><span>Vida del dragón</span><div class="hpb" id="bo-hp"></div></div>
+    <svg class="yo" id="bo-yo" viewBox="0 0 100 120" aria-hidden="true"></svg>
+    <svg class="dr" id="bo-dr" viewBox="0 0 300 250" aria-label="El Dragón del Bug"></svg>
+  </div>
+  <div class="tmr"><i id="bo-t"></i></div>
+  <div class="card" id="bo-body"></div>
+</section>
+
+<style>
+.perf{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:20px;max-width:1100px;margin:0 auto}
+.perf .card{max-width:none;margin:0}
+.bigav{width:180px;height:216px;display:block;margin:0 auto}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.stats div{background:var(--paper);border-radius:12px;padding:8px 12px}
+.stats b{display:block;font:800 26px "Baloo 2",sans-serif}
+.stats span{font-size:14px;color:var(--muted)}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:10px}
+.bdg{text-align:center;padding:10px;border-radius:14px;background:var(--paper)}
+.bdg svg{width:76px;height:76px}
+.bdg b{display:block;font-size:15px;line-height:1.2}
+.bdg span{font-size:14px;color:var(--muted)}
+.bdg.off svg{filter:grayscale(1);opacity:.35}
+.tarjeta{border:3px dashed var(--ink);border-radius:18px;padding:16px;margin-top:10px}
+.tarjeta h4{margin:0;font:800 24px "Baloo 2",sans-serif}
+.tarjeta dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:8px 0 0}
+.tarjeta dt{color:var(--muted)}.tarjeta dd{margin:0;font-weight:800}
+.mini{font-size:14px;color:var(--muted)}
+textarea.cp{width:100%;min-height:70px;font:13px "JetBrains Mono",monospace;border-radius:10px;border:2px solid var(--line);padding:8px}
+@media(max-width:760px){.perf{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="scr" id="s-perfil" hidden>
+  <div class="perf" id="pf-body"></div>
+</section>
+
+<style>
+.lab{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+.lab .card{max-width:none;margin:0}
+.ed{width:100%;min-height:300px;resize:vertical;background:var(--code);color:#e8f1f5;border:0;border-radius:14px;padding:14px 16px;font:16px/1.6 "JetBrains Mono",monospace;tab-size:4}
+.keys{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.key{min-width:48px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:#fff;font:700 17px "JetBrains Mono",monospace}
+.inp{width:100%;min-height:80px;border-radius:12px;border:2px solid var(--line);padding:8px 12px;font:16px "JetBrains Mono",monospace}
+.pyst{font-size:14px;color:var(--muted);margin:8px 0}
+.pyst.ok{color:var(--mint)}.pyst.er{color:#c0392b}
+.res-t{list-style:none;padding:0;margin:10px 0}
+.res-t li{padding:6px 10px;border-radius:8px;margin-bottom:4px;font-weight:700}
+.res-t li.ok{background:var(--mint-bg)}.res-t li.no{background:var(--coral-bg)}
+.mtabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+select.sel{min-height:44px;border-radius:10px;border:2px solid var(--line);font:inherit;padding:0 10px;background:#fff}
+@media(max-width:760px){.lab{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="scr" id="s-lab" hidden>
+  <div class="top" style="max-width:1100px"><h2>Laboratorio de Python</h2><select class="sel" id="lab-ej" aria-label="Cargar un ejemplo"></select></div>
+  <div class="lab">
+    <div class="card">
+      <label for="lab-ed" class="kind">Tu programa</label>
+      <textarea class="ed" id="lab-ed" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+      <div class="keys" data-keys="lab-ed"></div>
+      <label for="lab-in" class="mini">Entradas para <code>input()</code>: una por línea</label>
+      <textarea class="inp" id="lab-in" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+      <div class="row" style="margin-top:10px"><button class="btn" data-act="lab-run">Ejecutar</button><button class="btn sec" data-act="lab-clr">Limpiar salida</button></div>
+    </div>
+    <div class="card">
+      <span class="kind">Salida</span>
+      <p class="pyst" id="lab-st">Python se carga la primera vez que ejecutas (unos segundos).</p>
+      <div class="con" id="lab-out"><span class="vac">Aquí aparecerá lo que imprima tu programa.</span></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.modal{position:fixed;inset:0;z-index:50;background:rgba(6,55,74,.85);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+.modal .card{width:100%;max-width:640px}
+.avs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0 16px}
+.avb{border:3px solid var(--line);border-radius:16px;background:var(--paper);padding:6px;font-weight:800;font-size:15px}
+.avb svg{width:100%;height:auto;max-height:110px}
+.avb[aria-pressed=true]{border-color:var(--ink);background:#fff6dc}
+.lbl2{display:block;font-weight:800;margin:10px 0 4px}
+.txt{width:100%;min-height:50px;font:700 18px Nunito,sans-serif;padding:8px 14px;border-radius:12px;border:3px solid var(--line)}
+.toast{position:fixed;z-index:70;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100% - 32px)}
+.toast svg{width:44px;height:44px;flex:none}
+.confeti{position:fixed;inset:0;pointer-events:none;z-index:65;overflow:hidden}
+.confeti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:cae 1.8s ease-in forwards}
+@keyframes cae{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+<div class="modal" id="m-heroe" hidden role="dialog" aria-modal="true" aria-labelledby="mh-t">
+  <form class="card" id="f-heroe">
+    <h3 id="mh-t">Crea tu héroe</h3>
+    <p>Vas a recorrer tres islas de Python y enfrentar al Dragón del Bug. Cada reto te da XP, estrellas e insignias.</p>
+    <span class="lbl2">Elige tu elemento</span>
+    <div class="avs" id="mh-avs"></div>
+    <label class="lbl2" for="mh-nm">Apodo de héroe</label>
+    <input class="txt" id="mh-nm" maxlength="18" autocomplete="off" required placeholder="Por ejemplo: Luna">
+    <label class="lbl2" for="mh-sq">Escuadrón (opcional)</label>
+    <input class="txt" id="mh-sq" maxlength="24" autocomplete="off" placeholder="El nombre de tu equipo en clase">
+    <div class="nav"><button class="btn" type="submit">A la aventura</button></div>
+  </form>
+</div>
+<div class="modal" id="m-conf" hidden role="dialog" aria-modal="true">
+  <div class="card"><h3 id="mc-t">¿Seguro?</h3><p id="mc-p"></p><div class="nav"><button class="btn sec" data-act="conf-no">Cancelar</button><button class="btn" data-act="conf-si" id="mc-si">Sí</button></div></div>
+</div>
+
+<script src="contenido.js"></script>
+<script>
+{
+/* ===================== Datos y utilidades ===================== */
+const C = window.CURSO;
+const KEY = "pyquest-reto3-v1";
+const LLAVE = "PROFE-R3";               /* llave del docente: desbloquea todo */
+const PYO = window.PYO_BASE || "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const AVS = [{n:"Fuego",c:"#ff6b2c",d:"#c94511"},{n:"Hielo",c:"#38b6e8",d:"#1b7fad"},{n:"Rayo",c:"#ffc531",d:"#c99100"},{n:"Hoja",c:"#3fb56b",d:"#23824a"}];
+const TIPOS = {mc:"Predice", input:"Escribe la salida", parsons:"Ordena el código", bug:"Caza el bug", fill:"Completa", sim:"Experimenta"};
+const ORACULO = ["Sí, sin duda.", "Ni lo sueñes.", "Pregunta otra vez después del recreo.", "Las señales dicen que tal vez."];
+const KWS = new Set("def return if elif else while for in import from as and or not True False None break continue pass".split(" "));
+const BIS = new Set("print input int str len range round float list".split(" "));
+const hl = src => String(src).replace(/(#[^\n]*)|("[^"\n]*"|'[^'\n]*')|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]\w*)\b|([&<>])/g, (m, cm, st, nu, w, e) => {
+  if (cm) return '<i class="cm">' + esc(cm) + "</i>";
+  if (st) return '<i class="st">' + esc(st) + "</i>";
+  if (nu) return '<i class="nu">' + nu + "</i>";
+  if (w) return KWS.has(w) ? '<i class="kw">' + w + "</i>" : BIS.has(w) ? '<i class="bi">' + w + "</i>" : w;
+  return esc(e);
+});
+const pre = code => '<pre class="code"><code>' + hl(code) + "</code></pre>";
+const norm = s => String(s).trim().replace(/^["']|["']$/g, "").replace(/\s+/g, " ").toLowerCase();
+const hoyL = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+const p2 = n => String(n).padStart(2, "0");
+const iso = d => d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
+const dmy = d => p2(d.getDate()) + "/" + p2(d.getMonth() + 1) + "/" + d.getFullYear();
+const dias = (a, b) => Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
+const DSEM = ["lunes","martes","miércoles","jueves","viernes","sábado","domingo"];
+
+/* Niveles en lista plana para buscarlos por id */
+const LV = {};
+C.mundos.forEach((m, wi) => m.niveles.forEach((n, li) => { LV[n.id] = {m, wi, li, n}; }));
+
+/* ===================== Estado ===================== */
+const nuevo = () => ({v:1, name:"", squad:"", av:0, xp:0, lv:{}, mis:{}, badges:{}, boss:{wins:0}, st:{streak:0, best:0, bugs:0, react:null, guess:null}, sound:true, unlock:false});
+let S = nuevo();
+const valido = d => d && d.v === 1 && typeof d.xp === "number" && d.lv && d.st;
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function load() { try { const d = JSON.parse(localStorage.getItem(KEY) || "null"); if (valido(d)) return Object.assign(nuevo(), d); } catch (e) {} return nuevo(); }
+const done = id => (S.lv[id] && S.lv[id].stars > 0) || false;
+const nDone = () => Object.keys(LV).filter(done).length;
+const totStars = () => Object.values(S.lv).reduce((a, x) => a + (x.stars || 0), 0);
+const rango = xp => { let r = C.rangos[0], nx = null; C.rangos.forEach((x, i) => { if (xp >= x.min) { r = x; nx = C.rangos[i + 1] || null; } }); return {r, nx}; };
+const abierto = id => { const L = LV[id]; return S.unlock || L.li === 0 || done(L.m.niveles[L.li - 1].id); };
+const misAbiertas = wi => S.unlock || done(C.mundos[wi].niveles[2].id);
+const jefeAbierto = () => S.unlock || nDone() >= 6;
+
+/* ===================== Dibujos ===================== */
+const ICO = {
+  star: f => '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="' + (f ? "#ffc531" : "#d5e1e7") + '" stroke="' + (f ? "#c99100" : "#b9c7cf") + '" stroke-width="1.2" d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></svg>',
+  heart: f => '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="' + (f ? "#ff5a5f" : "#4a4057") + '" d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>',
+  flame: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ff7a2f" d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg>'
+};
+const starsH = n => '<span class="stars" aria-label="' + n + ' de 3 estrellas">' + [0,1,2].map(i => ICO.star(i < n)).join("") + "</span>";
+
+function avatar(av, acc) {
+  const A = AVS[av] || AVS[0];
+  let s = '<ellipse cx="50" cy="114" rx="30" ry="5" fill="#000" opacity=".2"/>';
+  if (acc.arq) s += '<path d="M24 62q-14 30-8 50h68q6-20-8-50z" fill="#c0392b"/><path d="M50 62h26q14 30 8 50H50z" fill="#962d22"/>';
+  s += '<ellipse cx="36" cy="108" rx="10" ry="6" fill="' + A.d + '"/><ellipse cx="64" cy="108" rx="10" ry="6" fill="' + A.d + '"/>';
+  s += '<ellipse cx="50" cy="72" rx="34" ry="36" fill="' + A.c + '"/><path d="M50 36a34 36 0 0 1 0 72z" fill="' + A.d + '" opacity=".35"/>';
+  s += '<ellipse cx="38" cy="54" rx="10" ry="7" fill="#fff" opacity=".35"/>';
+  if (av === 0) s += '<path d="M50 40c-14-8-6-20-2-30 4 8 10 6 12 0 6 12 2 24-10 30z" fill="#ffb02e"/>';
+  if (av === 1) s += '<path d="M30 46l6-22 8 18 6-24 6 24 8-18 6 22z" fill="#bdf0ff"/>';
+  if (av === 2) s += '<path d="M50 38V18" stroke="#13232e" stroke-width="4"/><path d="M48 4l10 0-6 9h7l-13 13 4-10h-6z" fill="#13232e"/>';
+  if (av === 3) s += '<path d="M50 38c-4-14 6-24 22-26-2 14-10 24-22 26z" fill="#7be08f"/><path d="M50 38c6-8 12-14 20-24" stroke="#23824a" stroke-width="2" fill="none"/>';
+  s += '<ellipse cx="38" cy="70" rx="9" ry="10" fill="#fff"/><ellipse cx="62" cy="70" rx="9" ry="10" fill="#fff"/><circle cx="40" cy="72" r="4.5" fill="#13232e"/><circle cx="64" cy="72" r="4.5" fill="#13232e"/>';
+  s += '<ellipse cx="30" cy="84" rx="5" ry="3" fill="#ff8fa3" opacity=".7"/><ellipse cx="70" cy="84" rx="5" ry="3" fill="#ff8fa3" opacity=".7"/><path d="M44 88q6 5 12 0" stroke="#13232e" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  if (acc.tiempo) s += '<path d="M22 70h56" stroke="#7a5a1e" stroke-width="4"/><circle cx="38" cy="70" r="12" fill="#bde7ff" fill-opacity=".45" stroke="#c99100" stroke-width="4"/><circle cx="62" cy="70" r="12" fill="#bde7ff" fill-opacity=".45" stroke="#c99100" stroke-width="4"/>';
+  if (acc.azar) s += '<path d="M40 92l10 8 10-8" stroke="#13232e" stroke-width="2" fill="none"/><rect x="43" y="98" width="14" height="14" rx="3" fill="#fff" stroke="#13232e" stroke-width="2"/><circle cx="47" cy="102" r="1.6" fill="#13232e"/><circle cx="53" cy="108" r="1.6" fill="#13232e"/><circle cx="50" cy="105" r="1.6" fill="#13232e"/>';
+  if (acc.leyenda) s += '<path d="M30 40l4-20 10 12 6-16 6 16 10-12 4 20z" fill="#ffc531" stroke="#c99100" stroke-width="2"/><circle cx="50" cy="30" r="3" fill="#e8344e"/>';
+  return s;
+}
+const myAv = () => avatar(S.av, S.badges);
+
+function medal(id, on) {
+  const W = C.insignias.find(b => b.id === id) || {};
+  const col = {arq:"#ff7a2f", azar:"#2f9e5b", tiempo:"#6b5bd6", leyenda:"#e8344e", racha:"#ff7a2f", bugs:"#1b7fad", rayo:"#c99100", estratega:"#2f9e5b", codigo:"#13232e", perfecto:"#c99100"}[id] || "#888";
+  const g = {
+    arq: '<text x="50" y="58" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="20" fill="#fff">def</text>',
+    azar: '<rect x="33" y="33" width="34" height="34" rx="7" fill="#fff"/><circle cx="42" cy="42" r="3.5" fill="#13232e"/><circle cx="58" cy="42" r="3.5" fill="#13232e"/><circle cx="50" cy="50" r="3.5" fill="#13232e"/><circle cx="42" cy="58" r="3.5" fill="#13232e"/><circle cx="58" cy="58" r="3.5" fill="#13232e"/>',
+    tiempo: '<circle cx="50" cy="50" r="18" fill="#fff"/><path d="M50 50V38M50 50l9 6" stroke="#13232e" stroke-width="4" stroke-linecap="round"/>',
+    leyenda: '<path d="M32 62l3-24 9 10 6-14 6 14 9-10 3 24z" fill="#ffc531"/>',
+    racha: '<path fill="#ffd36b" d="M50 30c2 8 12 12 12 24a12 12 0 0 1-24 0c0-6 4-10 6-12 0 4 2 6 4 6 0-6-2-12 2-18z"/>',
+    bugs: '<ellipse cx="50" cy="54" rx="11" ry="14" fill="#fff"/><circle cx="50" cy="38" r="7" fill="#fff"/><path d="M38 46l-8-4M38 56h-9M38 64l-8 4M62 46l8-4M62 56h9M62 64l8 4M46 33l-4-6M54 33l4-6" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M50 42v26" stroke="' + col + '" stroke-width="2"/>',
+    rayo: '<path d="M54 28L38 54h11l-4 18 17-27H51z" fill="#fff"/>',
+    estratega: '<circle cx="50" cy="50" r="18" fill="#fff"/><circle cx="50" cy="50" r="11" fill="' + col + '"/><circle cx="50" cy="50" r="5" fill="#fff"/>',
+    codigo: '<text x="50" y="57" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="19" fill="#fff">&lt;/&gt;</text>',
+    perfecto: '<path fill="#fff" d="M36 44l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1zM64 44l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1zM50 32l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/>'
+  }[id] || "";
+  return '<svg viewBox="0 0 100 100" role="img" aria-label="' + esc(W.nombre || id) + (on ? "" : " (bloqueada)") + '"><path d="M34 70L26 96l12-6 8 10 4-28zM66 70l8 26-12-6-8 10-4-28z" fill="' + col + '" opacity=".75"/><circle cx="50" cy="50" r="32" fill="' + col + '"/><circle cx="50" cy="50" r="32" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><circle cx="50" cy="50" r="26" fill="none" stroke="#000" stroke-opacity=".15" stroke-width="2"/>' + g + "</svg>";
+}
+
+const DRAGON = '<ellipse cx="150" cy="240" rx="115" ry="10" fill="#000" opacity=".35"/>' +
+  '<path d="M70 190q-60 10-60-40 20 30 50 20z" fill="#9b1d30"/>' +
+  '<path d="M110 130L40 40l30 80-40-30 50 70z" fill="#7a1626"/><path d="M180 120l40-90 0 70 40-40-40 90z" fill="#7a1626"/>' +
+  '<ellipse cx="150" cy="175" rx="88" ry="62" fill="#c8283f"/><path d="M150 113a88 62 0 0 1 0 124z" fill="#a51f33"/>' +
+  '<ellipse cx="150" cy="190" rx="52" ry="38" fill="#f2c14e"/><path d="M120 176h44M120 190h60M120 204h36" stroke="#a87b12" stroke-width="5" stroke-linecap="round"/>' +
+  '<rect x="92" y="215" width="26" height="26" rx="10" fill="#9b1d30"/><rect x="180" y="215" width="26" height="26" rx="10" fill="#9b1d30"/>' +
+  '<path d="M196 70q-6-34-22-44M222 66q4-34 22-42" stroke="#2a2433" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="174" cy="26" r="8" fill="#9be15d"/><circle cx="244" cy="24" r="8" fill="#9be15d"/>' +
+  '<path d="M182 72l-6-26 18 18zM236 70l10-24 2 26z" fill="#f5e6c8"/>' +
+  '<ellipse cx="212" cy="100" rx="56" ry="40" fill="#c8283f"/><ellipse cx="256" cy="114" rx="32" ry="22" fill="#c8283f"/><path d="M212 60a56 40 0 0 1 0 80z" fill="#a51f33" opacity=".5"/>' +
+  '<circle cx="270" cy="108" r="3.5" fill="#5a0f1a"/><path d="M232 128l6 10 6-10 6 10 6-10" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>' +
+  '<ellipse cx="210" cy="90" rx="15" ry="13" fill="#fff"/><ellipse cx="213" cy="91" rx="8" ry="10" fill="#ffd400"/><ellipse cx="214" cy="91" rx="2.5" ry="8" fill="#13232e"/>' +
+  '<path d="M192 74l34 8" stroke="#5a0f1a" stroke-width="6" stroke-linecap="round"/>';
+
+/* ===================== Sonido, XP flotante, confeti, avisos ===================== */
+let AC = null;
+function sfx(k) {
+  if (!S.sound) return;
+  const seq = {ok:[660,880], no:[240,170], nivel:[523,659,784,1047], golpe:[180,120], bdg:[784,988,1175]}[k];
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    seq.forEach((f, i) => { const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + i * .11;
+      o.type = k === "golpe" ? "square" : "triangle"; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.18, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .16);
+      o.connect(g).connect(AC.destination); o.start(t); o.stop(t + .18); });
+  } catch (e) {}
+}
+function flotar(txt, el) {
+  const r = (el || $("#hud-xp")).getBoundingClientRect(), d = document.createElement("div");
+  d.className = "xpf"; d.textContent = txt; d.style.left = Math.max(8, r.left + r.width / 2 - 50) + "px"; d.style.top = (r.top - 10) + "px";
+  document.body.appendChild(d); setTimeout(() => d.remove(), 1200);
+}
+function confeti() {
+  if (RM) return;
+  const box = document.createElement("div"); box.className = "confeti";
+  const cols = ["#ffc531","#ff5a5f","#2f9e5b","#38b6e8","#6b5bd6","#ff7a2f"];
+  box.innerHTML = Array.from({length: 46}, () => '<i style="left:' + rnd(0, 100) + "%;background:" + cols[rnd(0, 5)] + ";animation-delay:" + (Math.random() * .5).toFixed(2) + 's"></i>').join("");
+  document.body.appendChild(box); setTimeout(() => box.remove(), 2600);
+}
+function aviso(html, ms) {
+  const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.innerHTML = html;
+  document.body.appendChild(t); setTimeout(() => t.remove(), ms || 2600);
+}
+let NUEVAS = [];
+function award(id) {
+  if (S.badges[id]) return;
+  S.badges[id] = Date.now(); NUEVAS.push(id); save(); sfx("bdg");
+  const b = C.insignias.find(x => x.id === id);
+  aviso(medal(id, true) + "<span>Nueva insignia: " + esc(b.nombre) + "</span>");
+}
+function revisaInsignias() {
+  C.mundos.forEach(m => { if (m.niveles.every(n => done(n.id))) award(m.insignia); });
+  if (Object.values(S.lv).filter(x => x.stars === 3).length >= 3) award("perfecto");
+}
+
+/* ===================== HUD y mapa ===================== */
+function hud() {
+  $("#hud-av").innerHTML = myAv();
+  $("#hud-nm").textContent = S.name || "Python Quest";
+  const {r, nx} = rango(S.xp);
+  $("#hud-rk").textContent = S.name ? "Rango: " + r.nombre + (S.squad ? " · " + S.squad : "") : "Reto 3 · 1º de secundaria";
+  $("#hud-xp").textContent = S.xp + " XP";
+  $("#hud-nx").textContent = nx ? "Siguiente rango: " + nx.nombre + " (" + nx.min + " XP)" : "Rango máximo";
+  $("#hud-bar").style.width = (nx ? Math.min(100, (S.xp - r.min) / (nx.min - r.min) * 100) : 100) + "%";
+  $("#hud-st").textContent = totStars();
+  $("#son-on").style.display = S.sound ? "" : "none";
+  $("#btn-son").setAttribute("aria-pressed", S.sound ? "true" : "false");
+}
+const TOK = [[330, 300], [470, 110], [690, 250], [770, 30]];
+let selW = 0;
+function mapa() {
+  document.querySelectorAll(".isla").forEach(g => { const w = +g.dataset.w; g.classList.toggle("sel", w === selW); if (w === 3) g.classList.toggle("cerrada", !jefeAbierto()); });
+  let pos = 0; C.mundos.forEach((m, i) => { if (m.niveles.some(n => done(n.id))) pos = i; });
+  if (S.boss.wins) pos = 3;
+  const [x, y] = TOK[pos];
+  $("#tok").innerHTML = '<g transform="translate(' + x + " " + y + ') scale(.9)">' + myAv() + "</g>";
+  panel();
+}
+function panel() {
+  const tabs = C.mundos.map((m, i) => '<button class="wtab" data-act="selw" data-w="' + i + '" aria-pressed="' + (selW === i) + '">' + (i + 1) + ". " + esc(m.nombre.replace(/^(La|El) /, "")) + "</button>").join("") +
+    '<button class="wtab" data-act="selw" data-w="3" aria-pressed="' + (selW === 3) + '">4. Guarida</button>';
+  $("#w-tabs").innerHTML = tabs;
+  if (selW === 3) {
+    $("#w-nm").textContent = "La Guarida del Dragón del Bug";
+    $("#w-tm").textContent = "Repaso de los tres temas · Sesión 8";
+    const ab = jefeAbierto();
+    $("#w-lvls").innerHTML = '<button class="lvl boss-card' + (ab ? "" : " off") + '" style="--wc:#e8344e" data-act="jefe"><span class="tag">Jefe final</span><span class="lt">El Dragón del Bug</span><span class="mt">' +
+      (ab ? "Responde preguntas de las tres islas para derribarlo. Tienes 3 corazones." : "Se abre al completar 6 niveles. Llevas " + nDone() + " de 9.") +
+      '</span><span class="ft"><span>' + (S.boss.wins ? "Derrotado " + S.boss.wins + (S.boss.wins === 1 ? " vez" : " veces") : "Sin derrotar") + '</span><span class="go">' + (ab ? "Enfrentar" : "Bloqueado") + "</span></span></button>";
+    return;
+  }
+  const m = C.mundos[selW];
+  $("#w-nm").textContent = m.nombre;
+  $("#w-tm").textContent = m.tema + " · " + m.sesion;
+  const cards = m.niveles.map((n, i) => { const ab = abierto(n.id), st = (S.lv[n.id] || {}).stars || 0;
+    return '<button class="lvl' + (ab ? "" : " off") + '" style="--wc:' + m.color + '" data-act="nivel" data-id="' + n.id + '"' + (ab ? "" : ' aria-disabled="true"') + '><span class="tag">Nivel ' + n.id + '</span><span class="lt">' + esc(n.titulo) + '</span><span class="mt">' + esc(n.meta) + '</span><span class="ft">' + starsH(st) + '<span class="go">' + (!ab ? "Bloqueado" : st ? "Repetir" : "Jugar") + "</span></span></button>"; });
+  const ab = misAbiertas(selW), hechas = m.misiones.filter(x => S.mis[x.id]).length;
+  cards.push('<button class="lvl' + (ab ? "" : " off") + '" style="--wc:' + m.color + '" data-act="misiones" data-w="' + selW + '"><span class="tag">Misiones de código</span><span class="lt">Escribe Python de verdad</span><span class="mt">' + (ab ? "Tres retos donde tu código se pone a prueba." : "Se abren al completar el nivel " + m.niveles[2].id + ".") + '</span><span class="ft"><span>' + hechas + " de 3 superadas</span><span class=\"go\">" + (ab ? "Programar" : "Bloqueado") + "</span></span></button>");
+  $("#w-lvls").innerHTML = cards.join("");
+}
+
+/* ===================== Pantallas ===================== */
+const PANT = ["s-mapa", "s-panel", "s-nivel", "s-jefe", "s-perfil", "s-lab"];
+function ver(...ids) { PANT.forEach(p => { $("#" + p).hidden = !ids.includes(p); }); window.scrollTo(0, 0); }
+function irMapa() { pararJefe(); ver("s-mapa", "s-panel"); hud(); mapa(); }
+
+/* ===================== Retos: un renderizador para cada tipo ===================== */
+/* render(box, c, cb): dibuja el reto; cb(ok) se llama en cada intento. Devuelve {reveal, lock}. */
+const R = {};
+R.mc = (box, c, cb) => {
+  box.innerHTML = (c.code ? pre(c.code) : "") + '<div class="ops">' + c.ops.map((o, i) => '<button class="op' + (/[(._=]/.test(o) ? " mono" : "") + '" data-i="' + i + '">' + esc(o) + "</button>").join("") + "</div>";
+  const bs = [...box.querySelectorAll(".op")];
+  bs.forEach(b => b.addEventListener("click", () => { const ok = +b.dataset.i === c.a; b.classList.add(ok ? "good" : "bad"); if (!ok) b.disabled = true; cb(ok); }));
+  return {reveal: () => bs[c.a].classList.add("good"), lock: () => bs.forEach(b => b.disabled = true)};
+};
+R.input = (box, c, cb) => {
+  box.innerHTML = (c.code ? pre(c.code) : "") + '<div class="row"><input class="fld" id="in-r" aria-label="Tu respuesta" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Escribe aquí"><button class="btn" id="in-b">Comprobar</button></div><p class="mini" id="in-s"></p>';
+  const f = $("#in-r", box), b = $("#in-b", box);
+  const go = () => { if (!f.value.trim()) return; const ok = c.a.some(a => norm(a) === norm(f.value)); f.classList.toggle("good", ok); f.classList.toggle("bad", !ok); cb(ok); };
+  b.addEventListener("click", go); f.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+  setTimeout(() => f.focus({preventScroll: true}), 50);
+  return {reveal: () => { $("#in-s", box).innerHTML = "Respuesta: <code>" + esc(c.a[0]) + "</code>"; }, lock: () => { f.disabled = true; b.disabled = true; }};
+};
+R.bug = (box, c, cb) => {
+  const L = c.code.split("\n");
+  box.innerHTML = '<div class="lines">' + L.map((l, i) => '<button class="ln' + (l.trim() ? "" : " blank") + '" data-i="' + i + '"' + (l.trim() ? "" : ' tabindex="-1" aria-hidden="true"') + "><b>" + (i + 1) + "</b><span>" + hl(l) + "</span></button>").join("") + "</div>";
+  const bs = [...box.querySelectorAll(".ln")];
+  bs.forEach(b => b.addEventListener("click", () => { const ok = +b.dataset.i === c.a; b.classList.add(ok ? "good" : "bad"); if (!ok) b.disabled = true; cb(ok); }));
+  return {reveal: () => bs[c.a].classList.add("good"), lock: () => bs.forEach(b => b.disabled = true)};
+};
+R.parsons = (box, c, cb) => {
+  let pool = c.lines.map((t, i) => ({t, i})), sol = [], locked = false;
+  do { pool.sort(() => Math.random() - .5); } while (pool.map(x => x.t).join() === c.lines.join());
+  box.innerHTML = '<div class="pz"><div><h4>Tu programa</h4><div class="pbox" id="pz-s"></div></div><div><h4>Toca las líneas en orden</h4><div class="pbox pool" id="pz-p"></div></div></div><div class="nav" style="justify-content:flex-start"><button class="btn" id="pz-b" disabled>Comprobar</button></div>';
+  const dib = (marks) => {
+    $("#pz-s", box).innerHTML = sol.length ? sol.map((x, k) => '<button class="pl' + (marks ? (x.t === c.lines[k] ? " good" : " bad") : "") + '" data-k="' + k + '">' + hl(x.t) + "</button>").join("") : '<div class="ph">Aquí se arma tu programa.</div>';
+    $("#pz-p", box).innerHTML = pool.length ? pool.map((x, k) => '<button class="pl" data-k="' + k + '">' + hl(x.t) + "</button>").join("") : '<div class="ph">¡Ya usaste todas las líneas!</div>';
+    $("#pz-b", box).disabled = locked || pool.length > 0;
+    box.querySelectorAll("#pz-s .pl").forEach(b => b.addEventListener("click", () => { if (locked) return; pool.push(sol.splice(+b.dataset.k, 1)[0]); dib(); }));
+    box.querySelectorAll("#pz-p .pl").forEach(b => b.addEventListener("click", () => { if (locked) return; sol.push(pool.splice(+b.dataset.k, 1)[0]); dib(); }));
+  };
+  dib();
+  $("#pz-b", box).addEventListener("click", () => { const ok = sol.map(x => x.t).join("\n") === c.lines.join("\n"); dib(true); cb(ok); });
+  return {reveal: () => { sol = c.lines.map(t => ({t})); pool = []; dib(true); }, lock: () => { locked = true; $("#pz-b", box).disabled = true; }};
+};
+R.fill = (box, c, cb) => {
+  const val = c.a.map(() => null); let act = 0, locked = false;
+  const dib = (marks) => {
+    let k = 0;
+    const html = hl(c.code).replace(/___/g, () => { const i = k++; return '<span class="slot' + (i === act && !locked ? " act" : "") + (marks ? (val[i] === c.a[i] ? " good" : " bad") : "") + '" data-s="' + i + '" role="button" tabindex="0">' + (val[i] ? esc(val[i]) : "?") + "</span>"; });
+    box.innerHTML = '<pre class="code"><code>' + html + '</code></pre><p class="mini">Hueco ' + (act + 1) + " de " + c.a.length + ": elige una opción.</p>" +
+      '<div class="chips">' + c.opts[act].map(o => '<button class="chip" data-o="' + esc(o) + '">' + esc(o) + "</button>").join("") + '</div><div class="nav" style="justify-content:flex-start"><button class="btn" id="fi-b"' + (val.every(v => v) && !locked ? "" : " disabled") + ">Comprobar</button></div>";
+    box.querySelectorAll(".slot").forEach(s => s.addEventListener("click", () => { if (locked) return; act = +s.dataset.s; dib(); }));
+    box.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => { if (locked) return; val[act] = b.dataset.o; const nx = val.findIndex(v => !v); act = nx >= 0 ? nx : act; dib(); }));
+    $("#fi-b", box).addEventListener("click", () => { const ok = val.every((v, i) => v === c.a[i]); dib(true); cb(ok); });
+    if (locked) box.querySelectorAll(".chip,#fi-b").forEach(b => b.disabled = true);
+  };
+  dib();
+  return {reveal: () => { c.a.forEach((a, i) => val[i] = a); locked = true; dib(true); }, lock: () => { locked = true; dib(true); }};
+};
+
+/* ===================== Minijuegos ===================== */
+const SIM = {};
+const codeLines = (code, on) => '<div class="lines" aria-hidden="true">' + code.split("\n").map((l, i) => '<div class="ln' + (on.includes(i) ? " good" : "") + (l.trim() ? "" : " blank") + '"><b>' + (i + 1) + "</b><span>" + hl(l) + "</span></div>").join("") + "</div>";
+SIM.oraculo = (box, fin) => {
+  const code = C.mundos[1].niveles[1].leccion[0].code; let n = 0;
+  const dib = (on, out) => { box.innerHTML = codeLines(code, on) + '<div class="row" style="margin-top:12px"><input class="fld" id="or-q" placeholder="¿Ganaremos el torneo?" aria-label="Tu pregunta" style="max-width:none;flex:1;font-family:Nunito,sans-serif"><button class="btn" id="or-b">Consultar</button></div><div class="con" style="margin-top:12px">' + (out || '<span class="vac">El oráculo espera tu pregunta.</span>') + '</div><p class="mini">Consultas: ' + n + " de 3</p>";
+    $("#or-b", box).addEventListener("click", ask); $("#or-q", box).addEventListener("keydown", e => { if (e.key === "Enter") ask(); }); };
+  const ask = () => { const q = $("#or-q", box).value.trim() || "¿Ganaremos el torneo?"; const r = rnd(1, 4); n++; sfx("ok");
+    dib([2, 2 + r * 2], "Preguntaste: " + esc(q) + "\nnumero = " + r + "\n" + esc(ORACULO[r - 1]));
+    if (n === 3) fin(15, "Tres consultas, tres números al azar. El número decidió la rama cada vez."); };
+  dib([]);
+};
+SIM.dado = (box, fin) => {
+  const code = 'import random\n\nseises = 0\nfor i in range(600):\n    dado = random.randint(1, 6)\n    if dado == 6:\n        seises = seises + 1\nprint("Salieron", seises, "seises")';
+  let pred = null, lanzado = false;
+  const P = [30, 100, 300, 600];
+  const dib = (cnt, txt) => {
+    const mx = Math.max(1, ...cnt);
+    box.innerHTML = pre(code) + '<p class="q" style="font-size:18px">¿Cuántos seises saldrán en 600 tiros?</p><div class="chips">' + P.map(p => '<button class="chip" data-p="' + p + '"' + (pred === p ? ' style="border-color:#13232e;background:#fff6dc"' : "") + (lanzado ? " disabled" : "") + ">Unos " + p + "</button>").join("") + "</div>" +
+      '<div style="margin:14px 0;display:grid;gap:6px">' + cnt.map((v, i) => '<div style="display:grid;grid-template-columns:2em minmax(0,1fr) 3.5em;gap:8px;align-items:center"><b>' + (i + 1) + '</b><div style="height:22px;background:var(--paper);border-radius:6px;overflow:hidden"><i style="display:block;height:100%;width:' + (v / mx * 100) + "%;background:" + (i === 5 ? "#2f9e5b" : "#9cc9b0") + '"></i></div><span style="text-align:right;font-variant-numeric:tabular-nums">' + v + "</span></div>").join("") + "</div>" +
+      '<div class="row"><button class="btn" id="d-b"' + (pred && !lanzado ? "" : " disabled") + '>Lanzar 600 dados</button></div><p class="mini" id="d-t">' + (txt || (pred ? "¡Listo! Lanza los dados." : "Primero elige tu predicción.")) + "</p>";
+    box.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => { pred = +b.dataset.p; dib(cnt); }));
+    $("#d-b", box).addEventListener("click", tirar);
+  };
+  const tirar = () => {
+    lanzado = true; const cnt = [0,0,0,0,0,0]; let k = 0;
+    const paso = () => { for (let j = 0; j < 60; j++) cnt[rnd(1, 6) - 1]++; k++;
+      if (k < 10) { dib(cnt, "Lanzando… " + k * 60 + " tiros"); setTimeout(paso, RM ? 0 : 90); }
+      else { const ok = pred === 100; dib(cnt, "Salieron " + cnt[5] + " seises en 600 tiros. " + (ok ? "¡Tu predicción fue la mejor!" : "La mejor predicción era «unos 100»: 600 ÷ 6."));
+        fin(ok ? 20 : 15, "Cada cara sale 1 de cada 6 veces: en 600 tiros, cerca de 100 seises. Con más tiros, el resultado se acerca más a esa proporción."); } };
+    paso();
+  };
+  dib([0,0,0,0,0,0]);
+};
+SIM.adivina = (box, fin) => {
+  const sec = rnd(1, 100); let n = 0, hist = [], ganado = false;
+  const dib = msg => { box.innerHTML = '<div class="row"><input class="fld" id="a-n" inputmode="numeric" aria-label="Tu número" placeholder="1 a 100" style="max-width:180px"><button class="btn" id="a-b"' + (ganado ? " disabled" : "") + '>Probar</button><span class="streak" style="color:var(--ink)">Intentos: ' + n + '</span></div><div class="con" style="margin-top:12px">' + (msg || '<span class="vac">Pensé un número del 1 al 100. ¿Cuál es?</span>') + '</div><div class="chips" style="margin-top:10px">' + hist.map(h => '<span class="chip" style="min-height:40px;display:inline-flex;align-items:center">' + h + "</span>").join("") + "</div>";
+    const f = $("#a-n", box); $("#a-b", box).addEventListener("click", probar); f.addEventListener("keydown", e => { if (e.key === "Enter") probar(); }); if (!ganado) f.focus({preventScroll: true}); };
+  const probar = () => { const v = parseInt($("#a-n", box).value, 10); if (!(v >= 1 && v <= 100)) { dib("Escribe un número entero del 1 al 100."); return; }
+    n++; if (v < sec) { hist.push(v + " ↑"); dib(v + ": Más alto"); } else if (v > sec) { hist.push(v + " ↓"); dib(v + ": Más bajo"); }
+    else { ganado = true; hist.push(v + " ✓"); S.st.guess = Math.min(S.st.guess || 999, n); if (n <= 7) award("estratega"); save(); sfx("nivel");
+      dib("¡Lo lograste en " + n + " intentos!" + (n <= 7 ? " Estrategia de experto." : " Prueba partir a la mitad la próxima vez."));
+      fin(n <= 7 ? 25 : 15, "Partir a la mitad garantiza encontrarlo en 7 intentos o menos."); } };
+  dib();
+};
+SIM.reflejos = (box, fin) => {
+  const code = 'import time\nimport random\n\ntime.sleep(random.randint(2, 5))\ninicio = time.time()\ninput("¡YA! ")\nreaccion = time.time() - inicio';
+  let est = "idle", t0 = 0, tm = null, tiempos = [], msg = "Toca el panel para empezar la ronda 1.";
+  const col = {idle:"#13232e", wait:"#c0392b", go:"#1ea862"};
+  const dib = on => { box.innerHTML = codeLines(code, on) + '<button id="rx" style="margin-top:12px;width:100%;min-height:180px;border:0;border-radius:18px;background:' + col[est] + ';color:#fff;font:800 clamp(28px,5vw,44px) \'Baloo 2\',sans-serif;touch-action:manipulation">' + (est === "wait" ? "Espera…" : est === "go" ? "¡YA!" : "Toca aquí") + '</button><p class="mini">' + msg + "</p><p><b>Rondas:</b> " + (tiempos.map(t => t.toFixed(3) + " s").join(" · ") || "ninguna") + "</p>";
+    $("#rx", box).addEventListener("pointerdown", tap); };
+  const tap = e => { e.preventDefault();
+    if (est === "idle") { if (tiempos.length >= 3) return; est = "wait"; msg = "Cuando se ponga verde, ¡toca!"; dib([3]); tm = setTimeout(() => { est = "go"; t0 = performance.now(); dib([4, 5]); }, rnd(2000, 5000)); }
+    else if (est === "wait") { clearTimeout(tm); est = "idle"; msg = "¡Te adelantaste! Eso no cuenta. Toca para repetir la ronda."; sfx("no"); dib([]); }
+    else { const t = (performance.now() - t0) / 1000; tiempos.push(t); est = "idle"; sfx("ok");
+      if (tiempos.length < 3) { msg = "Tiempo: " + t.toFixed(3) + " s. Toca para la ronda " + (tiempos.length + 1) + "."; dib([6]); }
+      else { const best = Math.min(...tiempos); S.st.react = Math.min(S.st.react || 99, best); if (best < .3) award("rayo"); save();
+        msg = "Tu mejor tiempo: " + best.toFixed(3) + " s. Lo típico en personas ronda 0.25 s."; dib([6]);
+        fin(best < .35 ? 20 : 15, "El programa guarda <code>time.time()</code> al aparecer el «¡YA!» y lo resta del momento en que tocas."); } } };
+  dib([]);
+};
+SIM.vida = (box, fin) => {
+  let f = "2014-03-15", hecho = false;
+  const dib = res => { const [y, m, d] = f.split("-").map(Number);
+    const code = "from datetime import date, timedelta\n\nhoy = date.today()\nnacimiento = date(" + y + ", " + m + ", " + d + ")\ndias = (hoy - nacimiento).days\nprint(\"Has vivido\", dias, \"días\")\nprint(nacimiento + timedelta(days=5000))";
+    box.innerHTML = '<div class="row"><label class="lbl2" for="v-f" style="margin:0">Fecha de nacimiento</label><input type="date" class="fld" id="v-f" value="' + f + '" style="max-width:220px;font-family:Nunito,sans-serif"><button class="btn" id="v-b">Calcular</button></div><p class="mini">Usa tu fecha o la de alguien famoso. Viene una de ejemplo. No se guarda en ningún lado.</p>' + pre(code) + '<div class="con">' + (res || '<span class="vac">Presiona Calcular.</span>') + "</div>";
+    $("#v-b", box).addEventListener("click", calc); };
+  const calc = () => { const v = $("#v-f", box).value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; f = v;
+    const [y, m, d] = v.split("-").map(Number), nac = new Date(y, m - 1, d), hoy = hoyL(), n = dias(nac, hoy);
+    if (n < 0) { dib('<span class="er">Esa fecha está en el futuro. Elige otra.</span>'); return; }
+    const d5 = new Date(y, m - 1, d + 5000), falta = dias(hoy, d5);
+    dib("Hoy es " + dmy(hoy) + "\nHas vivido " + n.toLocaleString("es-MX") + " días (cerca de " + (n * 24).toLocaleString("es-MX") + " horas)\nNaciste en " + DSEM[(nac.getDay() + 6) % 7] + "\nCumples 5000 días el " + dmy(d5) + (falta > 0 ? " (faltan " + falta + " días)" : falta === 0 ? " (¡es hoy!)" : " (ya los cumpliste)"));
+    sfx("ok"); if (!hecho) { hecho = true; fin(15, "Restar fechas da los días vividos, y sumar 5000 días con <code>timedelta</code> da tu cumpleaños 5000."); } };
+  dib();
+};
+
+/* ===================== Jugar un nivel ===================== */
+let P = null;
+function abrirNivel(id) {
+  if (!abierto(id)) { aviso("Completa el nivel anterior para abrir este."); return; }
+  const L = LV[id];
+  P = {id, L, steps: L.n.leccion.map(c => ({k: "card", c})).concat(L.n.retos.map(c => ({k: "reto", c}))), i: 0, xp: 0, err: 0, tries: 0, marks: [], replay: done(id)};
+  NUEVAS = [];
+  $("#lv-tt").textContent = "Nivel " + id + " · " + L.n.titulo;
+  ver("s-nivel"); paso();
+}
+function prog() { $("#lv-prog").innerHTML = P.steps.map((s, i) => "<i class=\"" + (i === P.i ? "now" : P.marks[i] || "") + "\"></i>").join(""); $("#lv-racha").innerHTML = S.st.streak > 1 ? ICO.flame + "x" + S.st.streak : ""; }
+function ganar(base, el) {
+  const g = Math.max(1, Math.round(base * (P && P.replay ? .25 : 1)));
+  S.xp += g; if (P) P.xp += g; save(); hud(); flotar("+" + g + " XP", el); return g;
+}
+function paso() {
+  prog();
+  const s = P.steps[P.i], box = $("#lv-body");
+  if (s.k === "card") {
+    const c = s.c, puede = c.out !== undefined || c.run;
+    box.innerHTML = '<span class="kind">Lección ' + (P.i + 1) + " de " + P.L.n.leccion.length + "</span><h3>" + esc(c.t) + "</h3><p>" + c.p + "</p>" + (c.code ? pre(c.code) : "") +
+      (puede ? '<div class="runrow"><button class="btn dark" id="run">Ejecutar</button></div><div class="con" id="con" hidden></div>' : "") +
+      '<div class="nav"><button class="btn" id="sig">' + (P.i + 1 < P.L.n.leccion.length ? "Siguiente" : "¡A los retos!") + "</button></div>";
+    if (puede) $("#run").addEventListener("click", () => ejecutar(c));
+    $("#sig").addEventListener("click", () => { P.marks[P.i] = "ok"; P.i++; paso(); });
+    return;
+  }
+  const c = s.c; P.tries = 0;
+  box.innerHTML = '<span class="kind">' + TIPOS[c.t] + '</span><p class="q">' + c.q + '</p><div id="rt"></div><div id="fb"></div>';
+  if (c.t === "sim") { SIM[c.game]($("#rt"), (xp, why) => { P.marks[P.i] = "ok"; const g = ganar(xp, $("#rt")); fbk("ok", "¡Experimento completado! +" + g + " XP", why); }); return; }
+  const ctl = R[c.t]($("#rt"), c, ok => {
+    if (ok) {
+      ctl.lock(); sfx("ok");
+      let base = 4;
+      if (P.tries === 0) { base = 10 + Math.min(S.st.streak, 5) * 2; S.st.streak++; S.st.best = Math.max(S.st.best, S.st.streak); if (S.st.streak >= 5) award("racha"); }
+      else S.st.streak = 0;
+      if (c.t === "bug") { S.st.bugs++; if (S.st.bugs >= 5) award("bugs"); }
+      if (!P.marks[P.i]) P.marks[P.i] = "ok";
+      const g = ganar(base, $("#rt"));
+      fbk("ok", (P.tries === 0 ? "¡Correcto! " : "¡Bien, lo corregiste! ") + "+" + g + " XP", c.why);
+    } else {
+      P.tries++; P.err++; S.st.streak = 0; P.marks[P.i] = "bad"; save(); sfx("no"); prog();
+      if (P.tries >= 2) { ctl.reveal(); ctl.lock(); fbk("no", "Esta vez no. Mira la respuesta correcta", c.why); }
+      else fbk("try", "Casi. Inténtalo otra vez", c.t === "parsons" ? "Las líneas en rojo están en un lugar equivocado: tócalas para regresarlas." : "");
+    }
+  });
+}
+function fbk(kind, title, why) {
+  $("#fb").innerHTML = '<div class="fb ' + kind + '" role="status"><h4>' + esc(title) + "</h4>" + (why ? '<p class="why">' + why + "</p>" : "") + "</div>" + (kind === "try" ? "" : '<div class="nav"><button class="btn" id="cont">' + (P.i + 1 < P.steps.length ? "Continuar" : "Terminar nivel") + "</button></div>");
+  if (kind !== "try") { const b = $("#cont"); b.addEventListener("click", () => { P.i++; if (P.i < P.steps.length) paso(); else finNivel(); }); b.focus({preventScroll: true}); b.scrollIntoView({block: "nearest", behavior: RM ? "auto" : "smooth"}); }
+}
+function ejecutar(c) {
+  const con = $("#con"); con.hidden = false;
+  if (c.run === "cronometro") {
+    const t0 = performance.now(); con.innerHTML = 'Presiona Enter <button class="chip" id="ent" style="margin-left:8px">Enter</button>';
+    $("#ent").addEventListener("click", () => { con.textContent = "Presiona Enter\nTardaste " + ((performance.now() - t0) / 1000).toFixed(2) + " segundos"; });
+    return;
+  }
+  const RUN = {dado: () => "Salió " + rnd(1, 6), "uno-tres": () => String(rnd(1, 3)), oraculo: () => ORACULO[rnd(0, 3)], critico: () => rnd(1, 10) === 10 ? "¡GOLPE CRÍTICO!" : "Golpe normal",
+    hoy: () => iso(hoyL()), cuenta: () => "Faltan " + dias(hoyL(), new Date(2026, 11, 18)) + " días"};
+  const out = c.run ? RUN[c.run]() : c.out;
+  if (!out) { con.innerHTML = '<span class="vac">(La pantalla queda vacía: nadie llamó a la función.)</span>'; return; }
+  const L = out.split("\n"); con.textContent = "";
+  L.forEach((l, i) => setTimeout(() => { con.textContent += (i ? "\n" : "") + l; }, RM ? 0 : i * 160));
+}
+function finNivel() {
+  const st = P.err <= 1 ? 3 : P.err <= 3 ? 2 : 1, prev = (S.lv[P.id] || {}).stars || 0;
+  const bono = ganar(20, $("#lv-body"));
+  S.lv[P.id] = {stars: Math.max(prev, st), at: Date.now()};
+  revisaInsignias(); save(); hud(); sfx("nivel"); confeti();
+  const L = P.L, sig = L.m.niveles[L.li + 1];
+  $("#lv-prog").innerHTML = "";
+  $("#lv-body").innerHTML = '<div class="res"><span class="kind">Nivel ' + P.id + ' completado</span><h3>' + esc(L.n.titulo) + '</h3><div class="big">' + [0,1,2].map(i => ICO.star(i < st).replace("<svg", '<svg class="' + (i < st ? "on" : "") + '"')).join("") + '</div><div class="xpn">+' + P.xp + " XP</div><p>" +
+    (P.err === 0 ? "¡Sin un solo error!" : P.err + (P.err === 1 ? " error" : " errores") + " en el camino. " + (st < 3 ? "Repite el nivel para conseguir las 3 estrellas." : "")) + (P.replay ? " Al repetir un nivel ganas una cuarta parte de la XP." : "") + " (Incluye " + bono + " XP de bono.)</p>" +
+    (NUEVAS.length ? '<div class="newb">' + NUEVAS.map(id => "<figure>" + medal(id, true) + "<figcaption>" + esc(C.insignias.find(b => b.id === id).nombre) + "</figcaption></figure>").join("") + "</div>" : "") +
+    '<div class="nav" style="justify-content:center">' + (sig ? '<button class="btn" data-act="nivel" data-id="' + sig.id + '">Siguiente nivel</button>' : L.li === 2 ? '<button class="btn" data-act="misiones" data-w="' + L.wi + '">Misiones de código</button>' : "") + '<button class="btn sec" data-act="salir">Volver al mapa</button></div></div>';
+}
+
+/* ===================== Python real (Pyodide en un Worker) ===================== */
+const PRELUDE = ["import builtins, sys", "def _input(prompt=''):", "    sys.stdout.write(str(prompt))", "    line = sys.stdin.readline()", "    if line == '':", "        raise EOFError('no hay más entradas')", "    line = line.rstrip('\\n')", "    print(line)", "    return line", "builtins.input = _input"].join("\n");
+const WSRC = 'importScripts("' + PYO + 'pyodide.js");\nlet py = null;\nconst boot = loadPyodide({indexURL: "' + PYO + '"}).then(async p => { py = p; await py.runPythonAsync(' + JSON.stringify(PRELUDE) + '); postMessage({type: "ready"}); }).catch(e => postMessage({type: "fail", msg: String(e)}));\n' +
+  'onmessage = async ev => { await boot; if (!py) return; const {id, code, stdin} = ev.data; const out = [], lines = stdin.slice();\n' +
+  ' py.setStdout({batched: s => out.push(s)}); py.setStderr({batched: s => out.push(s)}); py.setStdin({stdin: () => lines.length ? lines.shift() : undefined});\n' +
+  ' const ns = py.toPy({}); ns.set("__name__", "__main__"); let err = null;\n try { await py.runPythonAsync(code, {globals: ns}); } catch (e) { err = String((e && e.message) || e); }\n try { py.runPython("import sys\\nsys.stdout.flush()\\nsys.stderr.flush()"); } catch (e) {}\n try { ns.destroy(); } catch (e) {}\n postMessage({type: "done", id, out: out.join("\\n"), err}); };';
+const PY = {w: null, ready: false, fail: false, t0: 0, cbs: {}, seq: 0, on: []};
+function pyEstado() { PY.on.forEach(f => f()); }
+function pyBoot() {
+  if (PY.w || PY.fail) return;
+  try {
+    PY.t0 = Date.now(); PY.ready = false;
+    PY.w = new Worker(URL.createObjectURL(new Blob([WSRC], {type: "text/javascript"})));
+    PY.w.onmessage = e => { const d = e.data;
+      if (d.type === "ready") { PY.ready = true; pyEstado(); }
+      else if (d.type === "fail") { PY.fail = true; pyEstado(); }
+      else if (d.type === "done" && PY.cbs[d.id]) { PY.cbs[d.id](d); delete PY.cbs[d.id]; } };
+    PY.w.onerror = () => { PY.fail = true; pyEstado(); };
+    setTimeout(() => { if (!PY.ready && !PY.fail) { PY.fail = true; pyEstado(); } }, 90000);
+  } catch (e) { PY.fail = true; }
+  pyEstado();
+}
+function pyRun(code, stdin) {
+  pyBoot();
+  return new Promise(res => {
+    if (PY.fail) { res({out: "", err: "SINPY"}); return; }
+    const id = ++PY.seq; let fin = false;
+    const tm = setTimeout(() => { if (fin) return; fin = true; delete PY.cbs[id]; try { PY.w.terminate(); } catch (e) {} PY.w = null; PY.ready = false; pyBoot();
+      res({out: "", err: "TIEMPO"}); }, (PY.ready ? 0 : 60000) + 8000);
+    PY.cbs[id] = d => { if (fin) return; fin = true; clearTimeout(tm); res(d); };
+    PY.w.postMessage({id, code, stdin: stdin || []});
+  });
+}
+const PISTAS = {
+  SyntaxError: "Error de escritura: revisa los dos puntos (:), los paréntesis y las comillas.",
+  IndentationError: "Problema de sangría: el cuerpo de def, if, for y while va 4 espacios a la derecha.",
+  NameError: "Python no conoce ese nombre. ¿Lo escribiste igual que donde lo creaste? ¿Te faltó un import?",
+  TypeError: "Algo no encaja: revisa cuántos datos le das a la función, o si mezclas texto con números.",
+  ValueError: "Un valor no válido: por ejemplo, int() con texto que no es número, o una fecha que no existe.",
+  ZeroDivisionError: "No se puede dividir entre cero.",
+  EOFError: "El programa pidió más datos con input() de los que escribiste en «Entradas». Escribe uno por línea.",
+  IndexError: "Pediste una posición que no existe en la lista.",
+  AttributeError: "Ese módulo u objeto no tiene esa función. Revisa cómo la escribiste."
+};
+function pyError(err) {
+  if (err === "TIEMPO") return "Tu programa tardó demasiado. ¿Hay un ciclo que nunca termina?";
+  if (err === "SINPY") return "No se pudo cargar Python en este dispositivo. Haz el reto en el editor de Knotion.";
+  const ls = err.trim().split("\n"); let tipo = "", msg = "", lin = null;
+  ls.forEach(l => { const m = l.match(/File "<exec>", line (\d+)(?:, in (\w+))?/); if (m && m[2] !== "_input") lin = +m[1]; const e = l.match(/^(\w+(?:Error|Exception)): ?(.*)$/); if (e) { tipo = e[1]; msg = e[2]; } });
+  return (tipo ? tipo + (msg ? ": " + msg : "") : ls[ls.length - 1]) + (lin ? "\n→ Revisa la línea " + lin + "." : "") + (PISTAS[tipo] ? "\n" + PISTAS[tipo] : "");
+}
+function pyLinea(el) {
+  const f = () => { if (!el.isConnected) { PY.on = PY.on.filter(x => x !== f); return; }
+    el.className = "pyst" + (PY.ready ? " ok" : PY.fail ? " er" : "");
+    el.textContent = PY.ready ? "Python listo." : PY.fail ? "No se pudo cargar Python aquí (revisa la conexión). Puedes hacer el reto en el editor de Knotion." : PY.w ? "Cargando Python… " + Math.round((Date.now() - PY.t0) / 1000) + " s (solo la primera vez)" : "Python se carga al ejecutar por primera vez."; };
+  PY.on.push(f); f();
+  const iv = setInterval(() => { if (!el.isConnected || PY.ready || PY.fail) clearInterval(iv); f(); }, 1000);
+}
+/* Editor amable para iPad: Tab, sangría automática y teclas de símbolos */
+function editor(ta) {
+  ta.addEventListener("keydown", e => {
+    const v = ta.value, a = ta.selectionStart, b = ta.selectionEnd;
+    if (e.key === "Tab") { e.preventDefault(); ta.setRangeText("    ", a, b, "end"); }
+    else if (e.key === "Enter") { const ini = v.lastIndexOf("\n", a - 1) + 1, lin = v.slice(ini, a), ind = lin.match(/^ */)[0] + (/:\s*$/.test(lin) ? "    " : "");
+      e.preventDefault(); ta.setRangeText("\n" + ind, a, b, "end"); }
+  });
+}
+function teclas(box) {
+  const ta = document.getElementById(box.dataset.keys);
+  const K = [["Tab", "    "], [":", ":"], ["(", "("], [")", ")"], ['"', '"'], ["=", "="], ["_", "_"], ["[", "["], ["]", "]"], ["+", "+"]];
+  box.innerHTML = K.map(k => '<button class="key" type="button" data-t="' + esc(k[1]) + '" aria-label="Insertar ' + esc(k[0]) + '">' + esc(k[0]) + "</button>").join("");
+  box.querySelectorAll(".key").forEach(b => { b.addEventListener("pointerdown", e => e.preventDefault()); b.addEventListener("click", () => { ta.focus(); ta.setRangeText(b.dataset.t, ta.selectionStart, ta.selectionEnd, "end"); }); });
+}
+
+/* ===================== Misiones de código ===================== */
+let MI = null;
+function abrirMisiones(wi) {
+  if (!misAbiertas(wi)) { aviso("Completa el nivel 3 de esta isla para abrir las misiones."); return; }
+  MI = {wi, k: C.mundos[wi].misiones.findIndex(x => !S.mis[x.id]), fallos: 0, code: {}};
+  if (MI.k < 0) MI.k = 0;
+  $("#lv-tt").textContent = C.mundos[wi].nombre + " · Misiones de código";
+  $("#lv-prog").innerHTML = ""; $("#lv-racha").innerHTML = "";
+  P = null; ver("s-nivel"); mision(); pyBoot();
+}
+function mision() {
+  const m = C.mundos[MI.wi], x = m.misiones[MI.k], box = $("#lv-body");
+  box.innerHTML = '<div class="mtabs">' + m.misiones.map((y, i) => '<button class="wtab" data-act="mtab" data-k="' + i + '" aria-pressed="' + (i === MI.k) + '">Misión ' + (i + 1) + (S.mis[y.id] ? " ✓" : "") + "</button>").join("") + "</div>" +
+    '<span class="kind">Misión ' + (MI.k + 1) + ' · +30 XP la primera vez</span><p class="q">' + x.q + '</p><textarea class="ed" id="mi-ed" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Tu código" style="min-height:220px"></textarea><div class="keys" data-keys="mi-ed"></div>' +
+    '<div class="row"><button class="btn" id="mi-run">Probar mi código</button><button class="btn sec" id="mi-hint"' + (MI.fallos ? "" : " hidden") + '>Ver pista</button><button class="btn sec" id="mi-reset">Reiniciar código</button></div><p class="pyst" id="mi-st"></p><p class="why" id="mi-pista" hidden>' + x.hint + '</p><div class="con" id="mi-out" hidden></div><ul class="res-t" id="mi-res"></ul><div id="mi-nav"></div>';
+  const ed = $("#mi-ed"); ed.value = MI.code[x.id] || x.start; editor(ed); ed.addEventListener("input", () => { MI.code[x.id] = ed.value; });
+  teclas(box.querySelector(".keys")); pyLinea($("#mi-st"));
+  $("#mi-hint").addEventListener("click", () => { $("#mi-pista").hidden = false; });
+  $("#mi-reset").addEventListener("click", () => { ed.value = x.start; MI.code[x.id] = x.start; });
+  $("#mi-run").addEventListener("click", async () => {
+    const b = $("#mi-run"); b.disabled = true; b.textContent = "Probando…";
+    const harness = ed.value + "\n\n_fallos = []\ndef _t(c, m):\n    if not c: _fallos.append(m)\ntry:\n" + x.tests.split("\n").map(l => "    " + l).join("\n") +
+      "\nexcept NameError as e:\n    _fallos.append('No encuentro lo que pide la misión. ¿Escribiste el nombre exacto? (' + str(e) + ')')\nexcept Exception as e:\n    _fallos.append('Tu función falló al probarla: ' + type(e).__name__ + ': ' + str(e))\nprint('@@' + ('OK' if not _fallos else '|'.join(_fallos)))";
+    const r = await pyRun(harness, []);
+    b.disabled = false; b.textContent = "Probar mi código";
+    const out = (r.out || "").split("\n"), mk = out.find(l => l.startsWith("@@")), vis = out.filter(l => !l.startsWith("@@")).join("\n");
+    const con = $("#mi-out"); con.hidden = !(vis.trim() || r.err); con.innerHTML = esc(vis) + (r.err ? (vis ? "\n" : "") + '<span class="er">' + esc(pyError(r.err)) + "</span>" : "");
+    const res = $("#mi-res");
+    if (r.err || !mk) { res.innerHTML = '<li class="no">El código no llegó a probarse: corrige el error de arriba.</li>'; MI.fallos++; $("#mi-hint").hidden = false; sfx("no"); return; }
+    if (mk === "@@OK") {
+      res.innerHTML = '<li class="ok">¡Todas las pruebas pasaron!</li>'; sfx("nivel");
+      if (!S.mis[x.id]) { S.mis[x.id] = true; S.xp += 30; save(); hud(); flotar("+30 XP", b); award("codigo"); confeti(); }
+      const nx = m.misiones.findIndex(y => !S.mis[y.id]);
+      $("#mi-nav").innerHTML = '<div class="nav">' + (nx >= 0 ? '<button class="btn" data-act="mtab" data-k="' + nx + '">Siguiente misión</button>' : '<button class="btn" data-act="salir">¡Isla completa! Volver al mapa</button>') + "</div>";
+    } else { res.innerHTML = mk.slice(2).split("|").map(f => '<li class="no">' + esc(f) + "</li>").join(""); MI.fallos++; $("#mi-hint").hidden = false; sfx("no"); }
+  });
+}
+
+/* ===================== Jefe final ===================== */
+let B = null;
+function pararJefe() { if (B && B.raf) cancelAnimationFrame(B.raf); if (B) B.raf = null; }
+function abrirJefe() {
+  if (!jefeAbierto()) { aviso("Completa 6 niveles para enfrentar al dragón. Llevas " + nDone() + "."); return; }
+  const J = C.jefe;
+  B = {hp: J.vida, vidas: J.corazones, q: J.preguntas.slice().sort(() => Math.random() - .5), i: 0, xp: 0, raf: null, rep: S.boss.wins > 0};
+  $("#bo-yo").innerHTML = myAv(); $("#bo-dr").innerHTML = DRAGON;
+  ver("s-jefe"); arena(); pregunta();
+}
+function arena() {
+  $("#bo-hp").innerHTML = Array.from({length: C.jefe.vida}, (_, i) => "<i" + (i < B.hp ? "" : ' class="off"') + "></i>").join("");
+  $("#bo-vidas").innerHTML = Array.from({length: C.jefe.corazones}, (_, i) => ICO.heart(i < B.vidas)).join("");
+  $("#bo-xp").textContent = B.xp ? "+" + B.xp + " XP" : "";
+}
+function pregunta() {
+  pararJefe();
+  const c = B.q[B.i], box = $("#bo-body"), T = 20000, t0 = performance.now();
+  box.innerHTML = '<span class="kind">Pregunta ' + (B.i + 1) + " · " + TIPOS[c.t] + '</span><p class="q">' + c.q + '</p><div id="rt"></div><div id="fb"></div>';
+  const bar = $("#bo-t"), tick = () => { const f = Math.max(0, 1 - (performance.now() - t0) / T); bar.style.width = f * 100 + "%"; if (f > 0 && B && B.raf !== null) B.raf = requestAnimationFrame(tick); };
+  B.raf = requestAnimationFrame(tick);
+  const ctl = R[c.t]($("#rt"), c, ok => {
+    const rapido = performance.now() - t0 < T / 2; pararJefe(); ctl.lock();
+    const ar = $("#bo-arena");
+    if (ok) {
+      B.hp--; const g = Math.max(1, Math.round((10 + (rapido ? 5 : 0)) * (B.rep ? .25 : 1))); B.xp += g; S.xp += g; save(); hud(); sfx("golpe");
+      if (!RM) { const r = document.createElement("i"); r.className = "rayo"; ar.appendChild(r); setTimeout(() => r.remove(), 520); }
+      setTimeout(() => { $("#bo-dr").classList.remove("hit"); void $("#bo-dr").offsetWidth; $("#bo-dr").classList.add("hit"); arena(); }, RM ? 0 : 420);
+      bfb("ok", "¡Golpe certero! +" + g + " XP" + (rapido ? " (incluye bono por rapidez)" : ""), c.why);
+    } else {
+      B.vidas--; sfx("no"); ctl.reveal();
+      if (!RM) { const l = document.createElement("i"); l.className = "llama"; ar.appendChild(l); setTimeout(() => l.remove(), 650); }
+      $("#bo-yo").classList.remove("hit"); void $("#bo-yo").offsetWidth; $("#bo-yo").classList.add("hit"); arena();
+      bfb("no", "¡El dragón te alcanzó!", c.why);
+    }
+  });
+}
+function bfb(kind, title, why) {
+  const fin = B.hp <= 0 || B.vidas <= 0;
+  $("#fb").innerHTML = '<div class="fb ' + kind + '" role="status"><h4>' + esc(title) + '</h4><p class="why">' + why + '</p></div><div class="nav"><button class="btn" id="cont">' + (fin ? "Ver resultado" : "Siguiente pregunta") + "</button></div>";
+  const b = $("#cont"); b.focus({preventScroll: true});
+  b.addEventListener("click", () => { if (B.hp <= 0) victoria(); else if (B.vidas <= 0) derrota(); else { B.i++; pregunta(); } });
+}
+function victoria() {
+  const bono = B.rep ? 15 : 60; S.xp += bono; B.xp += bono; S.boss.wins++; award("leyenda"); save(); hud(); sfx("nivel"); confeti();
+  $("#bo-yo").innerHTML = myAv();
+  $("#bo-body").innerHTML = '<div class="res"><span class="kind">¡Victoria!</span><h3>Derrotaste al Dragón del Bug</h3><div class="xpn">+' + B.xp + ' XP</div><p>' + (B.vidas === 1 ? "Te quedó 1 corazón" : "Te quedaron " + B.vidas + " corazones") + ". Ganaste la corona de Leyenda de Python para tu héroe.</p>" +
+    '<div class="newb"><figure>' + medal("leyenda", true) + '<figcaption>Leyenda de Python</figcaption></figure></div><div class="nav" style="justify-content:center"><button class="btn" data-act="go-perfil">Ver mi tarjeta de logros</button><button class="btn sec" data-act="salir">Volver al mapa</button></div></div>';
+}
+function derrota() {
+  $("#bo-body").innerHTML = '<div class="res"><span class="kind">El dragón escapó</span><h3>Te quedaste sin corazones</h3><p>Le quitaste ' + (C.jefe.vida - B.hp) + " de " + C.jefe.vida + ' puntos de vida. Repasa las islas donde fallaste y vuelve a intentarlo: cada intento te da XP.</p><div class="nav" style="justify-content:center"><button class="btn" data-act="jefe">Intentar otra vez</button><button class="btn sec" data-act="salir">Volver al mapa</button></div></div>';
+}
+
+/* ===================== Perfil, insignias y tarjeta ===================== */
+function perfil() {
+  pararJefe();
+  const {r} = rango(S.xp), nb = Object.keys(S.badges).length;
+  $("#pf-body").innerHTML = '<div class="card"><svg class="bigav" viewBox="0 0 100 120" aria-label="Tu héroe">' + myAv() + '</svg><h3 style="text-align:center">' + esc(S.name || "Sin nombre") + '</h3><p class="mini" style="text-align:center;margin:0">Rango ' + r.nombre + (S.squad ? " · Escuadrón " + esc(S.squad) : "") + "</p>" +
+    '<div class="stats"><div><b>' + S.xp + "</b><span>XP</span></div><div><b>" + totStars() + '</b><span>de 27 estrellas</span></div><div><b>' + nDone() + '</b><span>de 9 niveles</span></div><div><b>' + Object.keys(S.mis).length + '</b><span>de 9 misiones</span></div><div><b>' + S.st.best + '</b><span>mejor racha</span></div><div><b>' + (S.st.react ? S.st.react.toFixed(3) + " s" : "—") + "</b><span>mejor reacción</span></div></div>" +
+    '<div class="nav" style="justify-content:center"><button class="btn sec" data-act="editar">Cambiar héroe</button></div></div>' +
+    '<div class="card"><h3>Insignias: ' + nb + " de " + C.insignias.length + '</h3><div class="bgrid">' + C.insignias.map(b => '<div class="bdg' + (S.badges[b.id] ? "" : " off") + '">' + medal(b.id, !!S.badges[b.id]) + "<b>" + esc(b.nombre) + "</b><span>" + esc(b.como) + "</span></div>").join("") + "</div>" +
+    '<h3 style="margin-top:22px">Tarjeta de logros</h3><p class="mini">Muéstrasela a tu docente para sumar XP a tu escuadrón.</p><div class="tarjeta"><h4>' + esc(S.name || "Héroe") + '</h4><dl><dt>Escuadrón</dt><dd>' + esc(S.squad || "—") + "</dd><dt>Rango</dt><dd>" + r.nombre + " (" + S.xp + " XP)</dd><dt>Niveles</dt><dd>" + nDone() + " de 9 · " + totStars() + " estrellas</dd><dt>Insignias</dt><dd>" + nb + " de " + C.insignias.length + "</dd><dt>Dragón</dt><dd>" + (S.boss.wins ? "Derrotado" : "Pendiente") + "</dd><dt>Fecha</dt><dd>" + dmy(hoyL()) + "</dd></dl></div>" +
+    '<h3 style="margin-top:22px">Copia de seguridad</h3><p class="mini">Tu progreso vive en este dispositivo. Copia este código y guárdalo; pégalo aquí para recuperar tu progreso en otro iPad.</p><textarea class="cp" id="pf-cod" spellcheck="false" readonly>' + esc(btoa(unescape(encodeURIComponent(JSON.stringify(S))))) + '</textarea><div class="row" style="margin:8px 0"><button class="btn sec" data-act="copiar">Copiar código</button></div><textarea class="cp" id="pf-in" spellcheck="false" placeholder="Pega aquí un código para recuperar tu progreso" aria-label="Código para recuperar progreso"></textarea><div class="row" style="margin:8px 0"><button class="btn sec" data-act="restaurar">Recuperar progreso</button><span class="mini" id="pf-msg"></span></div>' +
+    '<h3 style="margin-top:22px">Para el docente</h3><div class="row"><input class="txt" id="pf-llave" style="max-width:240px" placeholder="Llave del docente" aria-label="Llave del docente" autocomplete="off"><button class="btn sec" data-act="llave">Desbloquear todo</button><button class="btn sec" data-act="borrar">Borrar progreso</button></div></div>';
+  ver("s-perfil");
+}
+
+/* ===================== Laboratorio ===================== */
+const EJ = [
+  {n: "Mi personaje", code: 'def presentar(nombre, poder):\n    print("Soy", nombre, "y mi poder es", poder)\n\ndef curar(vida, pocion):\n    nueva = vida + pocion\n    if nueva > 100:\n        nueva = 100\n    return nueva\n\npresentar("Luna", "rayo congelante")\nvida = curar(80, 35)\nprint("Vida:", vida)\n', inp: ""},
+  {n: "Oráculo", code: 'import random\n\ndef oraculo(pregunta):\n    print("Preguntaste:", pregunta)\n    numero = random.randint(1, 4)\n    if numero == 1:\n        print("Sí, sin duda.")\n    elif numero == 2:\n        print("Ni lo sueñes.")\n    elif numero == 3:\n        print("Pregunta otra vez después del recreo.")\n    else:\n        print("Las señales dicen que tal vez.")\n\noraculo(input("Hazle una pregunta al oráculo: "))\n', inp: "¿Ganaremos el torneo?"},
+  {n: "600 dados", code: 'import random\n\nseises = 0\nfor i in range(600):\n    dado = random.randint(1, 6)\n    if dado == 6:\n        seises = seises + 1\nprint("Salieron", seises, "seises en 600 tiros")\n', inp: ""},
+  {n: "Mi vida en números", code: 'from datetime import date, timedelta\n\nhoy = date.today()\nnacimiento = date(2014, 3, 15)   # cambia por tu fecha\ndias = (hoy - nacimiento).days\ndias_semana = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]\n\nprint("Hoy es", hoy.strftime("%d/%m/%Y"))\nprint("Has vivido", dias, "días")\nprint("Naciste en", dias_semana[nacimiento.weekday()])\nprint("Cumples 5000 días el", (nacimiento + timedelta(days=5000)).strftime("%d/%m/%Y"))\n', inp: ""},
+  {n: "Cuenta regresiva", code: 'from datetime import date\n\nnombre = input("¿Qué evento esperas? ")\nvacaciones = date(2026, 12, 18)   # ajusta la fecha\nfaltan = (vacaciones - date.today()).days\nif faltan > 0:\n    print("Faltan", faltan, "días para", nombre)\nelse:\n    print(nombre, "ya pasó o es hoy")\n', inp: "vacaciones"}
+];
+let labIni = false;
+function lab() {
+  pararJefe();
+  if (!labIni) { labIni = true;
+    $("#lab-ej").innerHTML = '<option value="">Cargar un ejemplo…</option>' + EJ.map((e, i) => '<option value="' + i + '">' + esc(e.n) + "</option>").join("");
+    $("#lab-ej").addEventListener("change", e => { const x = EJ[+e.target.value]; if (!x) return; $("#lab-ed").value = x.code; $("#lab-in").value = x.inp; e.target.value = ""; });
+    $("#lab-ed").value = EJ[0].code; editor($("#lab-ed")); teclas(document.querySelector('[data-keys="lab-ed"]')); }
+  ver("s-lab"); pyLinea($("#lab-st"));
+}
+async function labRun(b) {
+  b.disabled = true; b.textContent = "Ejecutando…";
+  const out = $("#lab-out"); out.innerHTML = '<span class="vac">Ejecutando…</span>';
+  const inp = $("#lab-in").value.split("\n").filter((l, i, a) => l !== "" || i < a.length - 1);
+  const r = await pyRun($("#lab-ed").value, inp);
+  b.disabled = false; b.textContent = "Ejecutar";
+  out.innerHTML = (r.out ? esc(r.out) : r.err ? "" : '<span class="vac">(El programa no imprimió nada.)</span>') + (r.err ? (r.out ? "\n" : "") + '<span class="er">' + esc(pyError(r.err)) + "</span>" : "");
+}
+
+/* ===================== Crear héroe y confirmaciones ===================== */
+let avSel = 0, confAcc = null;
+function heroe() {
+  avSel = S.av; $("#mh-nm").value = S.name; $("#mh-sq").value = S.squad;
+  const dib = () => { $("#mh-avs").innerHTML = AVS.map((a, i) => '<button type="button" class="avb" data-a="' + i + '" aria-pressed="' + (i === avSel) + '"><svg viewBox="0 0 100 120" aria-hidden="true">' + avatar(i, {}) + "</svg>" + a.n + "</button>").join("");
+    $("#mh-avs").querySelectorAll(".avb").forEach(b => b.addEventListener("click", () => { avSel = +b.dataset.a; dib(); })); };
+  dib(); $("#m-heroe").hidden = false; setTimeout(() => $("#mh-nm").focus(), 50);
+}
+$("#f-heroe").addEventListener("submit", e => { e.preventDefault(); const nm = $("#mh-nm").value.trim(); if (!nm) return;
+  S.name = nm; S.squad = $("#mh-sq").value.trim(); S.av = avSel; save(); $("#m-heroe").hidden = true; irMapa(); });
+function confirmar(t, p, si, fn) { $("#mc-t").textContent = t; $("#mc-p").textContent = p; $("#mc-si").textContent = si; confAcc = fn; $("#m-conf").hidden = false; }
+
+/* ===================== Acciones ===================== */
+const ACT = {
+  "go-mapa": irMapa, salir: irMapa, "go-lab": lab, "go-perfil": perfil,
+  sonido: () => { S.sound = !S.sound; save(); hud(); },
+  selw: b => { selW = +b.dataset.w; mapa(); },
+  nivel: b => abrirNivel(b.dataset.id),
+  misiones: b => abrirMisiones(+b.dataset.w),
+  mtab: b => { MI.k = +b.dataset.k; MI.fallos = 0; mision(); },
+  jefe: abrirJefe,
+  editar: heroe,
+  "lab-run": labRun,
+  "lab-clr": () => { $("#lab-out").innerHTML = '<span class="vac">Aquí aparecerá lo que imprima tu programa.</span>'; },
+  copiar: () => { const t = $("#pf-cod"); t.select(); try { navigator.clipboard.writeText(t.value).then(() => { $("#pf-msg").textContent = "Código copiado."; }, () => { $("#pf-msg").textContent = "Selecciona el texto y cópialo a mano."; }); } catch (e) { $("#pf-msg").textContent = "Selecciona el texto y cópialo a mano."; } },
+  restaurar: () => { try { const d = JSON.parse(decodeURIComponent(escape(atob($("#pf-in").value.trim())))); if (!valido(d)) throw 0;
+      confirmar("¿Recuperar este progreso?", "Se reemplazará el progreso actual de este dispositivo por el de " + (d.name || "ese héroe") + " (" + d.xp + " XP).", "Recuperar", () => { S = Object.assign(nuevo(), d); save(); hud(); perfil(); aviso("Progreso recuperado."); }); }
+    catch (e) { $("#pf-msg").textContent = "Ese código no es válido."; } },
+  llave: () => { if ($("#pf-llave").value.trim().toUpperCase() === LLAVE) { S.unlock = true; save(); aviso("Todo desbloqueado."); perfil(); } else aviso("Llave incorrecta."); },
+  borrar: () => confirmar("¿Borrar todo el progreso?", "Se perderán la XP, las estrellas y las insignias de este dispositivo. No se puede deshacer.", "Borrar", () => { S = nuevo(); save(); irMapa(); heroe(); }),
+  "conf-no": () => { $("#m-conf").hidden = true; confAcc = null; },
+  "conf-si": () => { $("#m-conf").hidden = true; const f = confAcc; confAcc = null; if (f) f(); }
+};
+document.addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (!b || b.disabled || b.getAttribute("aria-disabled") === "true" && b.dataset.act !== "nivel") return; const f = ACT[b.dataset.act]; if (f) f(b, e); });
+document.querySelectorAll(".isla").forEach(g => {
+  const go = () => { selW = +g.dataset.w; mapa(); $("#s-panel").scrollIntoView({behavior: RM ? "auto" : "smooth"}); };
+  g.addEventListener("click", go); g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+});
+
+/* ===================== Arranque ===================== */
+function start(data) {
+  S = valido(data) ? Object.assign(nuevo(), data) : load();
+  S.st.streak = 0;
+  if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => S);
+  irMapa();
+  if (!S.name) heroe();
+}
+if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(start); else start((window.claude && window.claude.hot && window.claude.hot.data) || {});
+}
+</script>
+</body>
+</html>
